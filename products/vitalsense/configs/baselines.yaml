@@ -1,0 +1,11 @@
+experiment_name: vitalsense_phase3_baselines
+run_name: tabular_baselines_suite
+seed: 42
+mode: smoke
+imputation: median_indicator
+calibration_method: isotonic
+model_families:
+  - logistic_regression
+  - xgboost
+  - lightgbm
+  - catboost

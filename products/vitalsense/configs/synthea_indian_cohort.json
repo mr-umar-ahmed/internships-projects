@@ -1,0 +1,31 @@
+{
+  "cohort_name": "synthea_indian_style_v1",
+  "disclaimer": "Synthetic population parameters for research/educational simulation only; not epidemiological ground truth.",
+  "seed": 42,
+  "num_patients": 500,
+  "regions": {
+    "south_urban": 0.25,
+    "south_rural": 0.15,
+    "north_urban": 0.25,
+    "north_rural": 0.15,
+    "west_urban": 0.12,
+    "east_rural": 0.08
+  },
+  "age_distribution": {
+    "min": 18,
+    "max": 85,
+    "mean": 44.0,
+    "std": 15.0
+  },
+  "sex_weights": {
+    "female": 0.49,
+    "male": 0.50,
+    "other": 0.01
+  },
+  "baseline_prevalence_priors": {
+    "diabetes": 0.12,
+    "hypertension": 0.24,
+    "cvd": 0.08,
+    "ckd": 0.06
+  }
+}
