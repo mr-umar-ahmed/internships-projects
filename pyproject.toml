@@ -94,6 +94,9 @@ module = [
   "dice_ml.*",
   "stable_baselines3.*",
   "scipy.*",
+  "flwr.*",
+  "opacus.*",
+  "fairlearn.*",
 ]
 ignore_missing_imports = true
 

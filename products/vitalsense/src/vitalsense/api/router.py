@@ -207,8 +207,14 @@ def build_vitalsense_router(
                 )
 
             risk_prob, std_val, attrs = _compute_screening_risk(req)
-            defer = std_val > 0.13 or (0.40 <= risk_prob <= 0.60)
             latest_vitals = req.vitals[-1] if req.vitals else None
+            missing_core_vitals = latest_vitals is None or (
+                latest_vitals.systolic_bp_mmhg is None
+                and latest_vitals.glucose_mg_dl is None
+                and latest_vitals.spo2_pct is None
+                and latest_vitals.heart_rate_bpm is None
+            )
+            defer = missing_core_vitals or std_val > 0.13 or (0.40 <= risk_prob <= 0.60)
 
             triage = evaluate_triage(
                 latest_vitals=latest_vitals,

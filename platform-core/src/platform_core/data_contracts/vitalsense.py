@@ -17,7 +17,7 @@ VITALSENSE_DISCLAIMER = (
 class VitalReading(BaseModel):
     """Single timestamped vital-signs reading with physiological sanity bounds."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     patient_id: str = Field(min_length=1, max_length=64)
     recorded_at: datetime
@@ -43,7 +43,7 @@ class VitalReading(BaseModel):
 class ClinicalAssessmentRequest(BaseModel):
     """Consent-gated clinical assessment input contract for VitalSense APIs."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     patient_id: str = Field(min_length=1, max_length=64)
     age_years: int = Field(ge=0, le=120)

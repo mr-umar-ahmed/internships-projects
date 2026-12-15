@@ -2,6 +2,15 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.10.0] - Phase 10 (Federated Learning, Opacus DP-SGD, Fairlearn Audits, Red-Team & Compliance)
+### Added
+- `platform_core.privacy.dp_trainer`: Opacus-validated `DPClinicalRiskNet`, centralized baseline trainer, and `train_dp_sgd_classifier` with Rényi-DP `(epsilon, delta)` accounting and `# TODO(umar):` hook.
+- `vitalsense.federated`: Non-IID Dirichlet multi-hospital splitter (`partition_non_iid_hospitals`), `HospitalFlowerClient` (`flwr.client.NumPyClient`), Flower `FedAvg` multi-round orchestrator, and `compare_centralized_vs_federated` benchmark with persistent client privacy budgets.
+- `vitalsense.evaluation.fairness`: Fairlearn `MetricFrame` equalized-odds auditing (`audit_fairlearn_classifier`) and `ThresholdOptimizer` mitigation (`mitigate_equalized_odds`) with `# TODO(umar):` hook.
+- `pricemind.fairness.audit`: Added Fairlearn `audit_pricemind_fairlearn_parity` verifying premium-price demographic parity across proxy cohorts.
+- `vitalsense.evaluation.redteam` & schema safety hardening: Added `allow_inf_nan=False` on VitalSense DTOs, forced clinician deferral (`defer_to_clinician=True`) when core vitals are missing, and added adversarial red-team test suites for both products.
+- `docs/COMPLIANCE.md`, `docs/MODEL_CARDS.md`, `docs/RISK_REGISTER.md` (FMEA table), and `ADR-033`–`ADR-035` in `docs/DECISIONS.md`.
+
 ## [0.9.0] - Phase 9 (APIs, Auth, PostgreSQL/Alembic, Clinical Suite, Next.js Dashboard & Offline PWA)
 ### Added
 - `platform_core.serving.db` & `infra/alembic/`: SQLAlchemy 2.0 ORM (`consent_records`, `audit_logs`, `doctor_feedback`, `pricing_approvals`, `shadow_logs`) and initial Alembic migration (`0001_initial_tables`).

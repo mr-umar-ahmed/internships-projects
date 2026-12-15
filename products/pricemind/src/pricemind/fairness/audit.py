@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from fairlearn.metrics import MetricFrame, demographic_parity_difference, selection_rate
 from pydantic import BaseModel, Field
 
 from platform_core.data_contracts import (
@@ -159,4 +160,54 @@ def audit_pricing_proxy_fairness(
         max_to_min_ratio=round(ratio, 4),
         max_disparity_pct=round(disparity_pct, 2),
         passes_parity=disparity_pct <= max_allowed_disparity_pct,
+    )
+
+
+class FairlearnPricingParityReport(BaseModel):
+    """Fairlearn MetricFrame audit on premium-price assignment rate across proxy cohorts."""
+
+    proxy_col: str
+    reference_price: float
+    overall_premium_rate: float
+    group_premium_rates: dict[str, float]
+    demographic_parity_diff: float
+    passes_fairlearn_parity: bool
+
+
+def audit_pricemind_fairlearn_parity(
+    audit_df: pd.DataFrame,
+    *,
+    feature_columns: list[str],
+    price_col: str,
+    proxy_col: str,
+    max_dp_diff: float = 0.05,
+) -> FairlearnPricingParityReport:
+    """Use Fairlearn MetricFrame to verify high-price rate does not track proxy cohorts."""
+    reject_prohibited_columns(feature_columns, PROHIBITED_PRICING_ATTRIBUTES, "model_features")
+    if proxy_col not in audit_df.columns or price_col not in audit_df.columns:
+        raise ValueError(f"audit_df must contain '{price_col}' and '{proxy_col}'")
+
+    prices = pd.to_numeric(audit_df[price_col], errors="coerce").to_numpy(dtype=float)
+    median_price = float(np.nanmedian(prices))
+    high_price_flag = (prices > median_price * 1.02).astype(int)
+    y_dummy = np.ones_like(high_price_flag)
+    sens = audit_df[proxy_col].astype(str).to_numpy()
+
+    frame = MetricFrame(
+        metrics={"premium_rate": selection_rate},
+        y_true=y_dummy,
+        y_pred=high_price_flag,
+        sensitive_features=sens,
+    )
+    dp_diff = float(
+        demographic_parity_difference(y_dummy, high_price_flag, sensitive_features=sens)
+    )
+    group_rates = {str(k): round(float(v), 4) for k, v in frame.by_group["premium_rate"].items()}
+    return FairlearnPricingParityReport(
+        proxy_col=proxy_col,
+        reference_price=round(median_price, 2),
+        overall_premium_rate=round(float(frame.overall["premium_rate"]), 4),
+        group_premium_rates=group_rates,
+        demographic_parity_diff=round(dp_diff, 4),
+        passes_fairlearn_parity=dp_diff <= max_dp_diff,
     )

@@ -276,3 +276,29 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Next.js + TypeScript + Tailwind dashboard with 4 role views, SVG SHAP/elasticity/replay visualizations, dark/light WCAG 2.2 AA UI, plus an offline-first PWA (`sw.js`, IndexedDB queue, Web Speech API, `en`/`hi`/`kn`/`ur` i18n with RTL Urdu support).
 - **Choice:** Option 2 — Next.js dashboard + offline PWA companion.
 - **Why:** Decouples UI cleanly from the FastAPI gateway and directly supports low-bandwidth and multilingual accessibility.
+
+---
+
+## ADR-033: Synchronous In-Process Flower FedAvg + Persistent Opacus RDP Accountant
+- **Problem:** Multi-hospital federated learning must partition clinical cohorts non-IID and report honest cumulative $(\varepsilon, \delta)$ privacy budgets without requiring heavy Ray clusters that break on Windows laptops or ephemeral CI runners.
+- **Options:**
+  1. Launch distributed Ray actors (`flwr[simulation]`) and reset Opacus accountants between communication rounds.
+  2. Use Flower's `FedAvg` strategy and `NumPyClient` with persistent local Opacus `PrivacyEngine(accountant="rdp")` instances per hospital (`DPClinicalRiskNet`) so cumulative privacy spend across rounds is exact.
+- **Choice:** Option 2 — real Flower `FedAvg` orchestration + persistent Opacus RDP accounting.
+- **Why:** Runs deterministically in seconds on CPU in Windows/Linux CI while preserving true multi-round $(\varepsilon, \delta)$ accounting without understating privacy loss.
+
+## ADR-034: Fairlearn Equalized-Odds Post-Processing & PriceMind Proxy Parity Checks
+- **Problem:** Healthcare screening models can exhibit unequal sensitivity/false-positive rates across demographic or rural/urban slices, while dynamic pricing risks indirect proxy discrimination (`pincode` tiers).
+- **Options:**
+  1. Report overall accuracy/AUROC only.
+  2. Audit subgroup disparities with Fairlearn `MetricFrame` (`equalized_odds_difference`, `demographic_parity_difference`), mitigate VitalSense disparities via `ThresholdOptimizer(constraints="equalized_odds")`, and enforce PriceMind proxy parity alongside `PROHIBITED_PRICING_ATTRIBUTES`.
+- **Choice:** Option 2 — Fairlearn auditing + `ThresholdOptimizer` mitigation + proxy parity gate.
+- **Why:** Separates threshold calibration per clinical subgroup without collecting prohibited features during inference, and blocks geographic price discrimination.
+
+## ADR-035: Defense-in-Depth Red-Team Safety, Fail-Safe Missing Vitals & DPDP Compliance
+- **Problem:** Adversarial inputs (`NaN`, `DBP > SBP`, missing vitals, raw PII in clinician notes, poisoned competitor scrapes) must never trigger HTTP 500s or dangerously optimistic `"routine"` triage.
+- **Options:**
+  1. Trust caller JSON ranges and pass empty vitals through default mean imputation.
+  2. Reject `NaN`/`Inf` (`allow_inf_nan=False`), force `defer_to_clinician=True` whenever core vitals are missing, validate adversarial inputs in a repeatable red-team suite, and codify controls in `docs/COMPLIANCE.md`, `docs/MODEL_CARDS.md`, and `docs/RISK_REGISTER.md`.
+- **Choice:** Option 2 — fail-safe missing-vitals deferral + strict schema bounds + living compliance/FMEA docs.
+- **Why:** Ensures clinically conservative fallback behavior under malformed or incomplete telemetry and establishes recruiter/regulator-grade documentation.
