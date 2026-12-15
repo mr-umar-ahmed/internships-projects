@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this monorepo are documented per phase.
+
+## [0.6.0] - Phase 6 (PriceMind Calibrated Simulator, Baselines & Quantile Demand Forecasting)
+### Added
+- `pricemind.simulator.market_env`: Gymnasium `DynamicPricingMarketEnv` modeling iso-elastic demand, reactive competitors, Diwali/weekend seasonality, delivery-delay cart abandonment, stockouts, and Indian MRP caps.
+- `pricemind.simulator.calibration_check`: Empirical validation comparing simulator elasticity, seasonal lift, and funnel abandonment against M5, Olist, and Retailrocket fixtures, with explicit non-realistic assumption disclosures.
+- `pricemind.features.pricing_features`: Non-discriminatory pricing feature builder with `PROHIBITED_PRICING_ATTRIBUTES` gate and `# TODO(umar):` hook.
+- `pricemind.models.baselines`: `FixedPricePolicy`, `RuleBasedPolicy`, `CostPlusPolicy`, `CompetitorMatchPolicy`, and `ForecastOptimizerPolicy`.
+- `pricemind.models.demand`: `LightGBMQuantileForecaster` and PyTorch `NBeatsQuantileNet` (`p10`, `p50`, `p90`) with pinball loss and 80% interval coverage evaluation.
+- `pricemind.models.train_baselines`: Reproducible CLI (`make train-pricemind`) logging metrics to MLflow and exporting `data/artifacts/pricemind/baselines_benchmark.json`.
+
+## [0.5.0] - Phase 5 (Explainable AI Suite, Actionable Counterfactuals & Citation Guardrails)
+### Added
+- `platform_core.explain.attributions`: Local & global SHAP (`TreeExplainer` / `KernelExplainer`), LIME (`LimeTabularExplainer`), and Captum `IntegratedGradients` returning unified `LocalExplanation` / `GlobalImportance` DTOs.
+- `platform_core.explain.counterfactuals`: DiCE (`dice_ml`) counterfactual generator constrained strictly to `actionable_features` and `permitted_ranges` with immutability verification (`immutable_respected`).
+- `platform_core.explain.faithfulness`: Perturbation deletion & insertion AUC faithfulness evaluator (`compute_faithfulness_curves`) enforced in CI.
+- `vitalsense.explain.nlg`: Dual-view patient vs clinician explanation generator (`explain_prediction`), optional local Ollama adapter, and strict numeric citation guardrail (`validate_explanation_citations`).
+
+## [0.4.0] - Phase 4 (VitalSense Deep Multi-Task, Survival, Time-Series & Conformal Deferral)
+### Added
+- `vitalsense.data.vitals_simulator`: Synthetic 7-channel longitudinal vitals simulator with diurnal noise, sensor drift, MCAR/MNAR missingness, Pandera validation, and masked sequence tensor builder.
+- `vitalsense.models.deep`: `FTTransformerEncoder` (tabular), `VitalsSequenceEncoder` (1D-CNN + GRU), `MultiTaskRiskNet` (joint Diabetes/HTN/CVD/CKD), and `# TODO(umar):` `compute_multitask_loss`.
+- `vitalsense.models.survival`: `LinearCoxBaseline`, `DeepSurvNet`, Harrell's `concordance_index`, and `# TODO(umar):` `cox_partial_likelihood_loss`.
+- `vitalsense.models.uncertainty`: `mc_dropout_predict`, `DeepEnsemblePredictor`, and `SplitConformalClassifier` outputting `"Low confidence — refer to clinician"` on ambiguous/uncertain cases.
+- `vitalsense.models.train_deep` + `configs/deep.yaml`: CPU-first deep smoke training & MLflow logging (`make train-vitalsense-deep`).
+
+## [0.3.0] - Phase 3 (VitalSense Tabular Baselines, Calibration & Honest Evaluation)
+### Added
+- `platform_core.explain.calibration`: `compute_calibration_metrics` (Brier score, ECE, MCE, reliability bins) and `ProbabilityCalibrator` (Platt scaling & Isotonic Regression).
+- `vitalsense.evaluation`: `patient_level_split`, `temporal_split`, `external_cohort_split`, `add_age_bands`, and `evaluate_subgroups` (sensitivity, specificity, AUROC, Brier, and subgroup disparity gaps).
+- `vitalsense.features.clinical`: PIMA zero-to-NaN normalization and `# TODO(umar):` clinical feature engineering hook.
+- `vitalsense.models.imputation`: Leakage-free `median`, `median_indicator`, and `mice` (`IterativeImputer`) pipelines and benchmark comparator.
+- `vitalsense.models.tabular` & `train_baselines.py`: Logistic Regression, XGBoost, LightGBM, and CatBoost baselines logged to MLflow with Hydra config (`configs/baselines.yaml`) and CSV/JSON benchmark export.
+
+## [0.2.0] - Phase 2 (`platform-core` Infrastructure)
+### Added
+- `platform_core.training`: Deterministic `set_global_seed`, Hydra YAML config composition (`load_hydra_config`, `TrainingConfig`), `SklearnTrainer`, `EarlyStoppingCallback`, and `HistoryCallback`.
+- `platform_core.registry`: `MLflowRegistryClient` supporting experiment/metric logging, model registration, `@champion`/`@staging` alias management, and instant `rollback_alias`.
+- `platform_core.feature_store` & `platform-core/feature_repo/`: `DuckDBFeatureStore` (Parquet persistence, AS-OF point-in-time historical joins preventing future leakage, online latest lookup) + Feast OSS `feature_store.yaml` and entity/view definitions.
+- DVC initialized with default `local_remote` (`../.dvc_local_remote`).
+- `platform_core.serving`: FastAPI `create_base_app` (`/health`, `/ready`), `PyJWT` + RBAC role enforcement (`patient`, `doctor`, `admin`, `seller`, `analyst`), `InMemoryTTLCache` + `RedisCacheBackend`, and `batch_items`.
+- `platform_core.privacy`: `scrub_pii_text` (email, phone, Aadhaar-style, PAN), `pseudonymize_columns`, and `check_k_anonymity`.
+- End-to-end Phase 2 integration smoke test (`test_phase2_end_to_end.py`).
+
+## [0.1.0] - Phase 1 (Monorepo Skeleton, Tooling, CI, Data Contracts & Datasets)
+### Added
+- Monorepo layout (`platform-core`, `products/vitalsense`, `products/pricemind`, `bridge/lab-demand-pricing`, `apps/`, `infra/`, `docs/`, `notebooks/`).
+- Archived original 2021 projects under `legacy/` via `git mv`.
+- `uv` workspace pinned to Python 3.12 with `ruff`, `black`, `mypy`, `pytest`, `pytest-cov` (>= 80% coverage gate), and `.pre-commit-config.yaml`.
+- `platform_core.data_contracts`: Pydantic v2 DTOs (`VitalReading`, `ClinicalAssessmentRequest`, `PricingContextEvent`, `PriceRecommendation`, `LabSlotPricingRequest`) and Pandera schemas (`PIMA_DIABETES_SCHEMA`, `HEART_DISEASE_SCHEMA`, `CKD_SCHEMA`, `STROKE_SCHEMA`, `VITALS_TIMESERIES_SCHEMA`, `OLIST_ORDER_ITEM_SCHEMA`, `M5_DEMAND_SCHEMA`, `RETAILROCKET_EVENT_SCHEMA`, `MARKET_TRAJECTORY_SCHEMA`, `LAB_SLOT_PRICING_SCHEMA`), plus prohibited-column guards.
+- `vitalsense.data`: Legacy dataset audit/normalizer (`audit.py`), UCI Cleveland downloader, deterministic Synthea Indian-style cohort generator (`configs/synthea_indian_cohort.json`), and PhysioNet MIMIC stub (`download.py`).
+- `pricemind.data`: Kaggle dataset downloader (credential-gated) and deterministic schema-calibrated synthetic fixtures for Olist, M5, and Retailrocket.
+- Gebru et al. datasheets in `docs/datasheets/` and initial ADRs in `docs/DECISIONS.md`.
+- `infra/docker-compose.yml` (PostgreSQL 16, Redis 7, MLflow 2.17.2) and `.github/workflows/ci.yml`.

@@ -1,0 +1,9 @@
+project: internships_ml_platform
+registry: data/feast_registry.db
+provider: local
+online_store:
+  type: sqlite
+  path: data/feast_online.db
+offline_store:
+  type: file
+entity_key_serialization_version: 3

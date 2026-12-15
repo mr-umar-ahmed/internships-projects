@@ -1,0 +1,200 @@
+# Architecture Decision Records (`DECISIONS.md`)
+
+Plain-language explanations of every major engineering decision so you can defend each trade-off in technical interviews.
+
+---
+
+## ADR-001: Monorepo with `uv` Workspaces & Shared `platform-core`
+- **Problem:** Two separate 2021 projects (`SmartHealthcareAssistant` and `Dynamic-Pricing-master`) duplicated scripts, lacked dependency locking, and had zero shared infrastructure for validation, experiment tracking, or serving.
+- **Options:**
+  1. Keep two separate repositories with copy-pasted utilities.
+  2. One monorepo using `uv` workspaces (`platform-core`, `vitalsense`, `pricemind`, `lab-demand-pricing`).
+- **Choice:** Option 2 — single `uv` workspace monorepo.
+- **Why:** Shared ML platform infrastructure (data contracts, MLflow wrappers, FastAPI auth/serving, SHAP/calibration, observability) is built and tested once, while product code stays cleanly isolated by package boundaries. `uv` resolves all local editable packages in seconds with deterministic lockfiles and zero paid tooling.
+
+## ADR-002: Pin Python 3.12 (`>=3.12,<3.13`) Instead of Python 3.14
+- **Problem:** The host machine defaults to Python 3.14.6, where several ML C-extension libraries (`torch`, `lightgbm`, `shap`, `opacus`, `flwr`, `stable-baselines3`) frequently lack prebuilt binary wheels.
+- **Options:**
+  1. Attempt source builds on Python 3.14 (slow, fragile on Windows).
+  2. Pin `.python-version` to `3.12` via `uv` and match CI to Python `3.12`.
+- **Choice:** Option 2 — pin Python `3.12`.
+- **Why:** Guarantees fast, reproducible wheel installation on both Windows laptops and Linux GitHub Actions runners without C++ compiler headaches.
+
+## ADR-003: Archive Legacy Code Under `legacy/` Instead of Deleting
+- **Problem:** The original 2021 scripts contained serious bugs (Flask ignoring `.pkl` models, pre-split median imputation leakage, price-independent demand function), yet deleting them erases historical context.
+- **Options:**
+  1. Delete `SmartHealthcareAssistant` and `Dynamic-Pricing-master`.
+  2. Move them cleanly into `legacy/` using `git mv` and exclude `legacy/` from linters/tests.
+- **Choice:** Option 2 — preserve under `legacy/`.
+- **Why:** Preserves git history and gives recruiters/interviewers a transparent before-and-after comparison of the flaws we fixed.
+
+## ADR-004: Enforce Both Pydantic v2 (Row DTOs) and Pandera (DataFrames)
+- **Problem:** Legacy scripts failed silently on column typos (`'sex '`), mixed units, and invalid cross-dataset zero-padding (`merged_health_data.csv`).
+- **Options:**
+  1. Ad-hoc `assert` statements inside training scripts.
+  2. Pydantic v2 for API/event payloads + Pandera for tabular/time-series DataFrames.
+- **Choice:** Option 2 — dual contract layer in `platform-core/data_contracts`.
+- **Why:** APIs speak JSON rows (Pydantic gives strict type coercion, `extra="forbid"`, and cross-field rules like `systolic > diastolic` and `price <= mrp_cap`), while ML pipelines speak DataFrames (Pandera validates whole columns lazily and reports every failing check cleanly).
+
+## ADR-005: Hard Ethical Exclusion Gates in Data Contracts
+- **Problem:** Dynamic pricing can accidentally discriminate via protected attributes or geographic proxies (`pincode`), and healthcare lab pricing must never exploit patient sickness or urgency.
+- **Options:**
+  1. Rely on developer discipline during feature engineering.
+  2. Enforce `reject_prohibited_columns()` and `extra="forbid"` directly inside `platform_core.data_contracts`.
+- **Choice:** Option 2 — contract-level enforcement tested in CI.
+- **Why:** Making unethical features unrepresentable at the schema boundary prevents accidental policy leaks before a model is ever trained.
+
+## ADR-006: Synthetic Schema-Matched Fixtures Alongside Open/Kaggle Downloaders
+- **Problem:** CI runners and new contributors cloning the repo rarely have `~/.kaggle/kaggle.json` or PhysioNet MIMIC credentials ready.
+- **Options:**
+  1. Fail tests if Kaggle/PhysioNet files are missing.
+  2. Provide real downloaders + explicit credential gates for Kaggle/MIMIC, paired with deterministic schema-identical synthetic fixtures for CI and offline laptop dev.
+- **Choice:** Option 2 — honest downloaders + deterministic synthetic fixtures.
+- **Why:** Anyone can clone and run `make test` in seconds, while real datasets plug into the exact same Pandera contracts when downloaded locally.
+
+---
+
+## ADR-007: DuckDB + Parquet + Feast OSS for Point-in-Time Feature Store
+- **Problem:** Training pipelines frequently leak future measurements (e.g., vitals recorded *after* a diagnosis timestamp) when joining tables carelessly.
+- **Options:**
+  1. Manual `pandas.merge` in each script (error-prone, slow on large tables).
+  2. Hosted cloud feature store (violates free/local laptop rule).
+  3. Local DuckDB + Parquet engine with strict `feature_ts <= entity_ts` AS-OF joins, paired with Feast OSS definitions (`platform-core/feature_repo`).
+- **Choice:** Option 3 — DuckDB + Parquet + Feast OSS.
+- **Why:** Runs embedded in Python with zero daemon setup, enforces SQL identifier validation, prevents future leakage by construction, and maps cleanly to Feast's entity/feature-view model.
+
+## ADR-008: MLflow 2.x Model Aliases (`@champion`, `@staging`) for Promotion & Rollback
+- **Problem:** Hardcoding `.pkl` filenames inside serving apps makes version tracking and instant rollbacks impossible.
+- **Options:**
+  1. Legacy MLflow Model Stages (deprecated in MLflow 2.9+).
+  2. MLflow Model Registry Aliases (`@champion`, `@staging`) backed by local SQLite/file store or Docker MLflow.
+- **Choice:** Option 2 — MLflow Model Aliases via `MLflowRegistryClient`.
+- **Why:** Serving loads `models:/<name>@champion` cleanly, and rolling back to a previous known-good version is a single metadata update (`rollback_alias`).
+
+## ADR-009: DVC with Local Remote (`.dvc_local_remote`)
+- **Problem:** Committing large CSVs or model binaries bloats Git history (as seen in `legacy/`).
+- **Options:**
+  1. Commit raw data directly to Git.
+  2. Use DVC configured with a local remote directory (`.dvc_local_remote/`).
+- **Choice:** Option 2 — DVC with local remote.
+- **Why:** Keeps Git lightweight while giving reproducible dataset version hashes and a one-line remote switch if cloud object storage is ever added later.
+
+## ADR-010: FastAPI Serving Base with JWT RBAC & In-Memory Cache Fallback
+- **Problem:** Both VitalSense (patient/doctor/admin) and PriceMind (seller/analyst/admin) need strict role separation, Redis caching, and health/readiness probes without forcing contributors to run Redis just to execute unit tests.
+- **Options:**
+  1. Require live Redis and hardcode dev JWT secrets.
+  2. Read `JWT_SECRET_KEY` strictly from environment (`AuthConfig.from_env`) and provide a `CacheBackend` protocol with both `RedisCacheBackend` and `InMemoryTTLCache`.
+- **Choice:** Option 2 — environment-driven JWT RBAC + pluggable cache backend.
+- **Why:** Zero hardcoded secrets in repo, enforced `401`/`403` boundaries, and instant testability on any laptop.
+
+## ADR-011: Built-In PII Scrubbing & `k`-Anonymity Verification
+- **Problem:** Clinical notes and patient extracts can accidentally retain emails, phone numbers, Aadhaar/PAN IDs, or uniquely identifiable demographic combinations.
+- **Options:**
+  1. Ad-hoc string stripping per endpoint.
+  2. Shared `platform_core.privacy` module (`scrub_pii_text`, `pseudonymize_columns`, `check_k_anonymity`).
+- **Choice:** Option 2 — shared privacy utilities tested in CI.
+- **Why:** Centralizes de-identification and lets pipelines assert `k >= 5` equivalence classes before exporting research cohorts.
+
+---
+
+## ADR-012: Leakage-Free Splits (`patient_level_split`, `temporal_split`, `external_cohort_split`)
+- **Problem:** Legacy `train_model.py` imputed medians before splitting and ignored patient grouping, yielding artificially inflated accuracy.
+- **Options:**
+  1. Standard row-level `train_test_split` with pre-split preprocessing.
+  2. Strict patient-grouped (`GroupShuffleSplit`), chronological (`temporal_split`), and cross-cohort (`external_cohort_split`) splitters, with imputers and calibrators fitted exclusively on `train_df` / `cal_df`.
+- **Choice:** Option 2 — dedicated `vitalsense.evaluation.splits` module enforced in tests.
+- **Why:** Prevents multi-visit patient leakage, future-to-past temporal leakage, and preprocessing leakage.
+
+## ADR-013: Held-Out Calibration Split with Platt Scaling & Isotonic Regression
+- **Problem:** Raw tree models (XGBoost/LightGBM/CatBoost) often produce miscalibrated probabilities, which is dangerous when clinical triage relies on risk thresholds.
+- **Options:**
+  1. Use raw `predict_proba()` directly.
+  2. Fit `ProbabilityCalibrator` (Platt or Isotonic) on a separate calibration split and report Brier score, ECE, and reliability curves before and after calibration.
+- **Choice:** Option 2 — `platform_core.explain.calibration`.
+- **Why:** Separating calibration data from training and test splits avoids overfitting the probability calibration while quantifying trust via ECE and Brier scores.
+
+## ADR-014: `# TODO(umar):` Feature Engineering Hook with `USE_REFERENCE_FEATURES` Flag
+- **Problem:** You want to author core clinical feature engineering yourself without breaking CI smoke checks while building the platform.
+- **Options:**
+  1. Leave an unimplemented function that fails tests.
+  2. Provide a typed `# TODO(umar):` block inside `vitalsense/features/clinical.py` alongside a `USE_REFERENCE_FEATURES=1` baseline toggle.
+- **Choice:** Option 2 — typed hook + reference toggle.
+- **Why:** Keeps CI green while allowing you to set `USE_REFERENCE_FEATURES=0` and test your own clinical ratios and interactions directly.
+
+---
+
+## ADR-015: CPU-First PyTorch Wheel Index & Dual Missingness Mask Encoding
+- **Problem:** Standard PyPI PyTorch installs multi-GB CUDA dependencies unsuitable for CPU-first laptops/CI, and deep neural networks fail on `NaN` vitals measurements.
+- **Options:**
+  1. Require GPU CUDA wheels and drop incomplete patients.
+  2. Configure an explicit `pytorch-cpu` `uv` index (`~108 MB` wheel) and encode vitals as `(N, T, 2*C)` tensors pairing standardized values with binary missingness mask channels.
+- **Choice:** Option 2 — CPU wheel index + explicit observed-mask encoding.
+- **Why:** Keeps installation lightweight for any contributor while letting `VitalsSequenceEncoder` distinguish "measured low value" from "missing wearable sync".
+
+## ADR-016: Split Conformal Prediction + Uncertainty Threshold for Safe Clinical Deferral
+- **Problem:** Softmax/sigmoid probabilities alone can still guess confidently on ambiguous or high-epistemic-uncertainty patients.
+- **Options:**
+  1. Always return binary high/low risk at `0.5`.
+  2. Combine MC-Dropout + deep ensemble disagreement with Split Conformal Prediction calibrated on a held-out calibration split, deferring to a clinician whenever the prediction set is `{0, 1}`/`{}` or `std > threshold`.
+- **Choice:** Option 2 — conformal prediction + uncertainty deferral (`"Low confidence — refer to clinician"`).
+- **Why:** Provides finite-sample distribution-free coverage guarantees (`1 - alpha`) and aligns with clinical safety-first escalation.
+
+## ADR-017: Native PyTorch DeepSurv & Harrell's C-Index Without Heavy Survival C-Extensions
+- **Problem:** Some survival packages rely on legacy C/Fortran compilation or conflict with Python 3.12 / NumPy 2.2 wheels on Windows.
+- **Options:**
+  1. Force source compilation of external survival libraries.
+  2. Implement `LinearCoxBaseline`, `DeepSurvNet`, `# TODO(umar):` `cox_partial_likelihood_loss`, and Harrell's `concordance_index` cleanly in PyTorch + NumPy.
+- **Choice:** Option 2 — pure PyTorch/NumPy survival suite.
+- **Why:** Zero build toolchain issues on Windows/Linux and gives full transparency into the Cox partial log-likelihood math.
+
+---
+
+## ADR-018: Multi-Method XAI Suite (SHAP, LIME, Integrated Gradients) with Deletion/Insertion Faithfulness in CI
+- **Problem:** A single explanation method can silently produce unfaithful rankings when models or feature scales change.
+- **Options:**
+  1. Generate SHAP plots manually in notebooks only.
+  2. Standardize SHAP (Tree + Kernel), LIME, and Captum Integrated Gradients behind typed schemas (`LocalExplanation`) and enforce deletion/insertion faithfulness curve checks inside CI.
+- **Choice:** Option 2 — unified XAI contracts + CI faithfulness gate.
+- **Why:** Deletion/insertion AUC curves verify that the top-attributed features genuinely drive model predictions better than random feature ordering.
+
+## ADR-019: Actionable-Only Counterfactuals via DiCE (`features_to_vary` + Immutable Checks)
+- **Problem:** Unconstrained counterfactual search often suggests impossible changes (e.g. "become 20 years younger" or "change biological sex").
+- **Options:**
+  1. Unconstrained counterfactual search.
+  2. Constrain DiCE strictly to `actionable_features` within physiological `permitted_ranges`, and explicitly assert `immutable_respected=True`.
+- **Choice:** Option 2 — constrained DiCE + immutability assertion.
+- **Why:** Patients and clinicians only receive realistic, actionable what-if scenarios.
+
+## ADR-020: Dual-View Clinical NLG Protected by Numeric Citation Guardrails
+- **Problem:** Local LLMs (e.g., Ollama) can hallucinate medical claims or invent risk percentages not produced by the underlying model.
+- **Options:**
+  1. Allow raw LLM text directly in the UI.
+  2. Default to deterministic rule-based patient/clinician templates, and gate optional local Ollama outputs through `validate_explanation_citations()` (blocking any text containing ungrounded numbers).
+- **Choice:** Option 2 — deterministic templates + optional Ollama behind strict citation validation.
+- **Why:** Eliminates numeric hallucinations by construction while preserving zero-cost local LLM enhancement when Ollama is running.
+
+---
+
+## ADR-021: Calibrated Gymnasium Market Simulator (`DynamicPricingMarketEnv`) Replacing Price-Independent Script
+- **Problem:** Legacy `real_time_pricing.py` used a demand function independent of price (`100 - 0.5*t`), never decayed epsilon, ignored competitor prices, and had no inventory/MRP constraints.
+- **Options:**
+  1. Train RL directly on historical static prices without counterfactual demand response.
+  2. Build a `gymnasium.Env` market simulator with iso-elastic category demand, reactive competitors, Diwali/weekend seasonality, delivery-delay cart abandonment, stockouts, and empirical calibration checks against Olist/M5/Retailrocket.
+- **Choice:** Option 2 — calibrated `DynamicPricingMarketEnv` + `SimulatorValidationReport`.
+- **Why:** Passes Gymnasium's `check_env`, enforces real price-volume elasticity ($\epsilon < 0$) and Indian MRP caps, and explicitly documents simplifying assumptions before RL training.
+
+## ADR-022: Five Non-RL Baselines Before Bandits or Deep RL
+- **Problem:** Jumping straight to PPO/SAC without strong baselines hides whether RL actually adds incremental margin.
+- **Options:**
+  1. Compare RL only against random prices.
+  2. Benchmark Fixed, Rule-Based, Cost-Plus, Competitor-Match, and Forecast+Optimizer policies on the exact same environment seeds.
+- **Choice:** Option 2 — 5-baseline benchmark harness.
+- **Why:** Establishes a defensible business baseline (`ForecastOptimizerPolicy`) that Phase 7 RL agents must beat under constrained off-policy evaluation.
+
+## ADR-023: Probabilistic Quantile Demand Forecasting (LightGBM Quantile + PyTorch N-BEATS)
+- **Problem:** Point demand forecasts hide stockout and clearance tail risk.
+- **Options:**
+  1. Point-estimate MSE regression only.
+  2. Predict `(p10, p50, p90)` quantiles with LightGBM pinball objectives and a residual N-BEATS PyTorch network, enforcing monotonic quantile ordering (`q10 <= q50 <= q90`).
+- **Choice:** Option 2 — dual quantile demand forecasters.
+- **Why:** Gives both fast tabular quantile baselines and deep residual intervals with measurable 80% prediction coverage.

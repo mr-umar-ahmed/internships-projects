@@ -1,0 +1,6 @@
+outs:
+- md5: 68baa1c4b33bf7a03a28b4b3a5dfc5a1.dir
+  size: 36967
+  nfiles: 3
+  hash: md5
+  path: pricemind

@@ -1,0 +1,47 @@
+# CPU-first multi-stage container for VitalSense & PriceMind API services
+FROM python:3.12-slim AS builder
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock .python-version ./
+COPY platform-core/pyproject.toml platform-core/
+COPY products/vitalsense/pyproject.toml products/vitalsense/
+COPY products/pricemind/pyproject.toml products/pricemind/
+COPY bridge/lab-demand-pricing/pyproject.toml bridge/lab-demand-pricing/
+
+RUN uv sync --frozen --no-dev --all-packages --no-install-workspace
+
+COPY platform-core/ platform-core/
+COPY products/ products/
+COPY bridge/ bridge/
+
+RUN uv sync --frozen --no-dev --all-packages
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN useradd --create-home --shell /bin/bash appuser
+WORKDIR /app
+
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/platform-core /app/platform-core
+COPY --from=builder /app/products /app/products
+COPY --from=builder /app/bridge /app/bridge
+
+USER appuser
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import platform_core.serving; print('ok')" || exit 1
+
+CMD ["uvicorn", "platform_core.serving.app:create_base_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
