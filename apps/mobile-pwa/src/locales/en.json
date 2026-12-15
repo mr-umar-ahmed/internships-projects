@@ -1,0 +1,7 @@
+{
+  "title": "VitalSense Offline PWA",
+  "disclaimer": "NOT A MEDICAL DEVICE — educational screening prototype only.",
+  "recordVitals": "Record Vitals",
+  "voicePrompt": "Speak systolic BP and glucose (e.g. 135 140)",
+  "offlineQueued": "Saved offline; will sync automatically when connected."
+}

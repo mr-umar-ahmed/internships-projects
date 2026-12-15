@@ -2,6 +2,14 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.9.0] - Phase 9 (APIs, Auth, PostgreSQL/Alembic, Clinical Suite, Next.js Dashboard & Offline PWA)
+### Added
+- `platform_core.serving.db` & `infra/alembic/`: SQLAlchemy 2.0 ORM (`consent_records`, `audit_logs`, `doctor_feedback`, `pricing_approvals`, `shadow_logs`) and initial Alembic migration (`0001_initial_tables`).
+- `vitalsense.clinical`: Sensitivity-first triage + longitudinal trend alerts (`triage.py`), WHO/ICMR-NIN/ADA prevention plans + educational what-if simulator (`prevention.py`), and FHIR R4 Bundle + ABDM mock adapter (`fhir_abdm.py`).
+- `vitalsense.api`, `pricemind.api` & `platform_core.serving.gateway`: RBAC-protected FastAPI endpoints for consent/DPDP erasure, screening, doctor overrides, FHIR export/import, pricing quotes, approvals, shadow logs, A/B eval, and MLOps rollback.
+- `apps/web/`: Next.js + TypeScript + Tailwind dashboard with Patient, Doctor, Seller, and Admin/MLOps views, SVG SHAP & elasticity charts, counterfactual sliders, policy replay, dark/light mode, and `en`/`hi`/`kn`/`ur` i18n.
+- `apps/mobile-pwa/`: Offline-first PWA (`manifest.webmanifest`, `sw.js`, Web Speech parser, offline sync queue, `en`/`hi`/`kn`/`ur` locale JSONs).
+
 ## [0.8.0] - Phase 8 (PriceMind Business Engine, A/B CUPED, Shadow Mode, MARL & Fairness)
 ### Added
 - `pricemind.business.guardrails`: `PriceGuardrailEngine` (Indian MRP cap, margin/brand floors, cooldown lock, daily delta cap, human approval flag) and `compute_expiry_markdown_price`.

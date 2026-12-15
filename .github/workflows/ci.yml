@@ -80,3 +80,25 @@ jobs:
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build & typecheck Next.js web dashboard
+        working-directory: apps/web
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+
+      - name: Build & test offline mobile PWA
+        working-directory: apps/mobile-pwa
+        run: |
+          npm install --no-audit --no-fund
+          npm test

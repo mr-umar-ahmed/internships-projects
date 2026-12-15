@@ -250,3 +250,29 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Add `simulate_competing_sellers()` measuring `price_war_rate` and Calvano's `collusion_risk_index` relative to Bertrand-Nash and Monopoly benchmarks.
 - **Choice:** Option 2 — explicit two-seller MARL benchmark (`pricemind.models.marl`).
 - **Why:** Surfaces multi-agent equilibrium risks before deploying adaptive RL agents into competitive categories.
+
+---
+
+## ADR-030: SQLAlchemy 2.0 + Alembic Migrations Supporting PostgreSQL & Local SQLite Fallback
+- **Problem:** Production deployments use PostgreSQL (`infra/docker-compose.yml`), while laptop development without Docker needs immediate DB persistence and testability.
+- **Options:**
+  1. Require a running PostgreSQL instance for every unit test and local dev session.
+  2. Model consent, audit logs, doctor overrides, shadow logs, and approvals in SQLAlchemy 2.0 with Alembic migrations (`0001_initial_tables`) reading `DATABASE_URL` and defaulting to local SQLite.
+- **Choice:** Option 2 — dual PostgreSQL/SQLite persistence via SQLAlchemy + Alembic.
+- **Why:** Keeps schema migrations identical across environments while eliminating Docker friction during local testing.
+
+## ADR-031: Sensitivity-First Triage, Guideline-Cited Prevention & Mock-Only FHIR/ABDM
+- **Problem:** Healthcare screening assistants carry clinical escalation risk and interoperability expectations without actual hospital/ABDM sandbox certification.
+- **Options:**
+  1. Treat raw model probabilities as final diagnoses and omit interoperability envelopes.
+  2. Enforce conservative `routine` / `see_doctor_soon` / `urgent` thresholds, WHO/ICMR-NIN/ADA-cited educational prevention plans, DPDP Act 2023 consent/erasure endpoints, and explicitly labeled FHIR R4 / ABDM mock adapters.
+- **Choice:** Option 2 — conservative triage + DPDP endpoints + explicit mock interoperability.
+- **Why:** Ensures safe escalation, transparent educational citations, and zero misrepresentation of mock ABDM schemas as live integration.
+
+## ADR-032: Next.js App Router Dashboard + Offline-First PWA (`en`, `hi`, `kn`, `ur`)
+- **Problem:** Low-connectivity clinical users need offline vitals queuing and multilingual/voice access, while doctors, sellers, and MLOps teams need interactive XAI and policy controls.
+- **Options:**
+  1. Server-rendered Jinja templates only (like legacy Flask `app.py`).
+  2. Next.js + TypeScript + Tailwind dashboard with 4 role views, SVG SHAP/elasticity/replay visualizations, dark/light WCAG 2.2 AA UI, plus an offline-first PWA (`sw.js`, IndexedDB queue, Web Speech API, `en`/`hi`/`kn`/`ur` i18n with RTL Urdu support).
+- **Choice:** Option 2 — Next.js dashboard + offline PWA companion.
+- **Why:** Decouples UI cleanly from the FastAPI gateway and directly supports low-bandwidth and multilingual accessibility.

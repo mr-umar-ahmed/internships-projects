@@ -18,7 +18,9 @@ coverage.xml
 node_modules/
 apps/web/.next/
 apps/web/out/
+apps/web/next-env.d.ts
 apps/mobile-pwa/dist/
+*.tsbuildinfo
 .turbo/
 
 # ML artifacts, data caches, local secrets

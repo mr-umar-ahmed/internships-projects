@@ -1,0 +1,9 @@
+{
+  "name": "VitalSense Offline Assistant",
+  "short_name": "VitalSense",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#059669",
+  "description": "Offline-first vitals logger and screening assistant (NOT A MEDICAL DEVICE)."
+}

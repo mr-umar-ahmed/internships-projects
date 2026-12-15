@@ -2107,6 +2107,7 @@ name = "platform-core"
 version = "0.1.0"
 source = { editable = "platform-core" }
 dependencies = [
+    { name = "alembic" },
     { name = "captum" },
     { name = "dice-ml" },
     { name = "duckdb" },
@@ -2132,6 +2133,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "alembic", specifier = ">=1.13.0,<2.0.0" },
     { name = "captum", specifier = ">=0.7.0,<1.0.0" },
     { name = "dice-ml", specifier = ">=0.11,<1.0.0" },
     { name = "duckdb", specifier = ">=1.1.0,<2.0.0" },
