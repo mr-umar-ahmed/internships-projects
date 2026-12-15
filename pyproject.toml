@@ -92,6 +92,7 @@ module = [
   "captum.*",
   "lime.*",
   "dice_ml.*",
+  "stable_baselines3.*",
 ]
 ignore_missing_imports = true
 

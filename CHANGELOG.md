@@ -2,6 +2,16 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.7.0] - Phase 7 (PriceMind Bandits, Constrained SB3 RL, Offline RL & OPE)
+### Added
+- `pricemind.models.reward`: Multi-objective pricing reward (`profit + LTV - churn - fairness - stockout`) with `# TODO(umar):` hook (`USE_REFERENCE_REWARDS`).
+- `pricemind.simulator.constrained_env`: `ConstrainedPricingEnv` action-projection wrapper enforcing margin floor, max daily delta, and MRP cap (`0.0%` violation rate), plus `DiscretePricingEnvWrapper`.
+- `pricemind.models.bandits`: `LinUCBBanditPolicy` and `LinearThompsonSamplingPolicy` with exploration propensity logging.
+- `pricemind.models.rl_agents`: Stable-Baselines3 `PPO`, `SAC`, and `DQN` trainers & constrained evaluation adapters.
+- `pricemind.models.offline_rl`: Pure-offline PyTorch `CQLPricingPolicy` and `IQLPricingPolicy` trained from `LoggedTransitionBatch`.
+- `pricemind.models.ope`: `IPS`, `SNIPS`, and cross-fitted `DoublyRobust` off-policy evaluators with 95% bootstrap CIs and Kish ESS.
+- `pricemind.models.train_rl` + `configs/rl.yaml`: Reproducible CLI (`make train-pricemind-rl`) logging to MLflow and exporting `data/artifacts/pricemind/rl_benchmark.json`.
+
 ## [0.6.0] - Phase 6 (PriceMind Calibrated Simulator, Baselines & Quantile Demand Forecasting)
 ### Added
 - `pricemind.simulator.market_env`: Gymnasium `DynamicPricingMarketEnv` modeling iso-elastic demand, reactive competitors, Diwali/weekend seasonality, delivery-delay cart abandonment, stockouts, and Indian MRP caps.

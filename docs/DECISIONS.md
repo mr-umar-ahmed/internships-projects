@@ -198,3 +198,29 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Predict `(p10, p50, p90)` quantiles with LightGBM pinball objectives and a residual N-BEATS PyTorch network, enforcing monotonic quantile ordering (`q10 <= q50 <= q90`).
 - **Choice:** Option 2 — dual quantile demand forecasters.
 - **Why:** Gives both fast tabular quantile baselines and deep residual intervals with measurable 80% prediction coverage.
+
+---
+
+## ADR-024: Hard Action Projection (`ConstrainedPricingEnv`) Guaranteeing 0% Constraint Violations
+- **Problem:** Unconstrained RL exploration can quote prices below margin floor, above legal Indian MRP caps, or swing wildly day-to-day.
+- **Options:**
+  1. Soft reward penalties only (still violates limits during exploration).
+  2. Wrap the environment in `ConstrainedPricingEnv`, projecting every action onto the intersection of margin floor, max daily delta, and MRP cap before stepping the market.
+- **Choice:** Option 2 — hard action projection + shaped reward hook (`# TODO(umar):`).
+- **Why:** Ensures 0.0% business/legal constraint violations both during training and inference.
+
+## ADR-025: Native PyTorch CQL & IQL Instead of Heavy Offline RL Frameworks
+- **Problem:** External offline RL libraries often enforce restrictive legacy `gym`/`numpy<2` pins incompatible with Python 3.12 and `gymnasium==1.4`.
+- **Options:**
+  1. Downgrade workspace packages for external offline RL wrappers.
+  2. Implement clean PyTorch Conservative Q-Learning (`CQLPricingPolicy`) and Implicit Q-Learning (`IQLPricingPolicy`) trained strictly on logged transitions.
+- **Choice:** Option 2 — native PyTorch CQL + IQL alongside Stable-Baselines3 PPO/SAC/DQN.
+- **Why:** Keeps dependencies conflict-free and makes conservative regularization and expectile backups transparent to inspect.
+
+## ADR-026: Off-Policy Evaluation (IPS, SNIPS, Doubly Robust) with 95% Bootstrap CIs
+- **Problem:** Reporting a single OPE point estimate hides high variance when importance weights diverge or effective sample size (ESS) is small.
+- **Options:**
+  1. Report raw IPS point estimates only.
+  2. Report clipped IPS, Self-Normalized IPS (SNIPS), and cross-fitted Doubly Robust (DR) estimators alongside 95% bootstrap confidence intervals and Kish ESS.
+- **Choice:** Option 2 — multi-estimator OPE with bootstrap CIs and ESS.
+- **Why:** Prevents deploying an offline RL policy whose apparent lift is an artifact of importance-weight variance.

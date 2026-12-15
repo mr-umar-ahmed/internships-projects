@@ -46,9 +46,13 @@ train-vitalsense-deep:
 
 train-pricemind:
 	$(UV) run python -m pricemind.models.train_baselines
+	$(UV) run python -m pricemind.models.train_rl
 
 train-pricemind-baselines:
 	$(UV) run python -m pricemind.models.train_baselines
+
+train-pricemind-rl:
+	$(UV) run python -m pricemind.models.train_rl
 
 demo:
 	@echo "Implemented progressively across Phases 2-12 (full <10m demo ready in Phase 12)."
