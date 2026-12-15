@@ -22,6 +22,7 @@ apps/web/next-env.d.ts
 apps/mobile-pwa/dist/
 *.tsbuildinfo
 .turbo/
+.vercel/
 
 # ML artifacts, data caches, local secrets
 *.pkl
