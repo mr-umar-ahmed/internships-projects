@@ -302,3 +302,29 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Reject `NaN`/`Inf` (`allow_inf_nan=False`), force `defer_to_clinician=True` whenever core vitals are missing, validate adversarial inputs in a repeatable red-team suite, and codify controls in `docs/COMPLIANCE.md`, `docs/MODEL_CARDS.md`, and `docs/RISK_REGISTER.md`.
 - **Choice:** Option 2 — fail-safe missing-vitals deferral + strict schema bounds + living compliance/FMEA docs.
 - **Why:** Ensures clinically conservative fallback behavior under malformed or incomplete telemetry and establishes recruiter/regulator-grade documentation.
+
+---
+
+## ADR-036: Local OpenTelemetry + Prometheus/Grafana + Evidently Model Degradation Banner
+- **Problem:** Silent covariate shift or latency regressions degrade both VitalSense and PriceMind without operator visibility, while external SaaS APMs break the zero-paid-cloud requirement.
+- **Options:**
+  1. Depend on hosted APM SaaS services.
+  2. Instrument FastAPI with local OpenTelemetry `InMemorySpanBuffer` traces, `prometheus-client` histograms & drift gauges (`/metrics`), Evidently `DataDriftPreset` detection (`/api/v1/monitoring/drift-check`), Grafana/Prometheus compose profiles, and an automatic `MODEL DEGRADED` Next.js alert banner.
+- **Choice:** Option 2 — local OpenTelemetry + Prometheus + Evidently + UI degradation banner.
+- **Why:** Runs 100% free locally and automatically flags shifted distributions in both Prometheus alert rules and the web dashboard.
+
+## ADR-037: ONNX Runtime Dynamic INT8 Quantization, Locust SLA Budgets & Chaos Testing
+- **Problem:** PyTorch inference latency and resilience under dependency failures (DB down, model server offline, stale feature store) must be verified quantitatively before release.
+- **Options:**
+  1. Serve unquantized eager PyTorch only and rely solely on happy-path `/health` probes.
+  2. Export FP32 + INT8 dynamically quantized ONNX Runtime models (`p50 <= 25ms`, `p95 <= 80ms`), ship `infra/locust/locustfile.py`, and test chaos outages on `/ready` (`HTTP 503` fail-closed) alongside feature staleness SLAs.
+- **Choice:** Option 2 — ONNX INT8 export + Locust load script + `/ready` chaos probes.
+- **Why:** Validates CPU serving speed, numerical parity, and fail-closed readiness behavior during infrastructure faults.
+
+## ADR-038: Patient-Agnostic Diagnostic Lab Bridge (`bridge/lab-demand-pricing`) for MedX
+- **Problem:** Diagnostic clinics need slot load balancing and reagent-expiry waste reduction, yet dynamic pricing linked to patient sickness or clinical urgency is ethically unacceptable.
+- **Options:**
+  1. Feed VitalSense risk tiers into clinic price multipliers.
+  2. Enforce `LabSlotPricingRequest` (`extra="forbid"`) and `PROHIBITED_CLINICAL_PRICING_FIELDS` to allow ONLY slot utilization, bundle size, and reagent days-to-expiry, paired with an offline-first MedX rate-card sync architecture.
+- **Choice:** Option 2 — strictly clinical-blind slot/reagent pricing + MedX offline sync contract.
+- **Why:** Delivers operational lab efficiency while making health/urgency-based price discrimination structurally impossible (`HTTP 422`).

@@ -1,0 +1,27 @@
+groups:
+  - name: mlplatform_slas
+    rules:
+      - alert: MLModelDegraded
+        expr: mlplatform_model_degraded_status == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Model drift degradation banner triggered for {{ $labels.model_name }}"
+          description: "Evidently drift share exceeded threshold; trigger MLOps rollback or retrain."
+
+      - alert: HighInferenceP95Latency
+        expr: histogram_quantile(0.95, sum(rate(mlplatform_http_request_duration_seconds_bucket[5m])) by (le, path)) > 0.08
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency exceeded 80ms budget on {{ $labels.path }}"
+
+      - alert: Gateway5xxSpike
+        expr: sum(rate(mlplatform_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway 5xx rate above 0.05 req/sec"

@@ -2,6 +2,14 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.11.0] - Phase 11 (Observability, ONNX INT8, Load/Chaos Tests & Lab Demand Pricing Bridge)
+### Added
+- `platform_core.observability`: OpenTelemetry `TracerProvider` + `InMemorySpanBuffer` (`tracing.py`) and Prometheus `/metrics` middleware (`metrics.py`) with `X-Trace-Id`, `X-Request-Latency-Ms`, and documented `p50=25ms` / `p95=80ms` latency budgets.
+- `platform_core.monitoring`: Evidently `DataDriftPreset` drift detector (`evaluate_data_drift`) and `check_feature_staleness`, wired to `/api/v1/monitoring/status`, `/api/v1/monitoring/drift-check`, and the automatic `MODEL DEGRADED` alert banner in `apps/web/src/app/page.tsx`.
+- `platform_core.serving.onnx_runtime`: FP32 ONNX export, INT8 dynamic quantization, numerical parity checks, and CPU p50/p95 latency benchmarking.
+- `infra/observability/` & `infra/locust/`: Prometheus scrape/alert configs (`alerts.yml`), Grafana dashboard JSON, compose `observability` profile, Locust load-test script (`locustfile.py`), and gateway `/ready` chaos probes (`HTTP 503` on model server or DB outage).
+- `bridge/lab-demand-pricing` & `docs/MEDX_BRIDGE.md`: Patient-agnostic `LabDemandPricingEngine` (off-peak slots, bundles, reagent-expiry discounts, peak smoothing), RBAC FastAPI router, and MedX offline-first integration guide enforcing `PROHIBITED_CLINICAL_PRICING_FIELDS`.
+
 ## [0.10.0] - Phase 10 (Federated Learning, Opacus DP-SGD, Fairlearn Audits, Red-Team & Compliance)
 ### Added
 - `platform_core.privacy.dp_trainer`: Opacus-validated `DPClinicalRiskNet`, centralized baseline trainer, and `train_dp_sgd_classifier` with Rényi-DP `(epsilon, delta)` accounting and `# TODO(umar):` hook.

@@ -15,12 +15,19 @@ from platform_core.serving.auth import (
     make_role_dependency,
 )
 from platform_core.serving.cache import CacheBackend, InMemoryTTLCache, RedisCacheBackend
+from platform_core.serving.onnx_runtime import (
+    ONNXExportReport,
+    ONNXPredictor,
+    export_and_quantize_onnx,
+)
 
 __all__ = [
     "AuthConfig",
     "CacheBackend",
     "HealthResponse",
     "InMemoryTTLCache",
+    "ONNXExportReport",
+    "ONNXPredictor",
     "RedisCacheBackend",
     "Role",
     "TokenPayload",
@@ -29,5 +36,6 @@ __all__ = [
     "create_access_token",
     "create_base_app",
     "decode_access_token",
+    "export_and_quantize_onnx",
     "make_role_dependency",
 ]

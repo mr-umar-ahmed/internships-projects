@@ -17,6 +17,7 @@ dev = [
   "pandas-stubs>=2.2.0",
   "types-PyYAML>=6.0.12",
   "dvc>=3.55.0,<4.0.0",
+  "locust>=2.31.0,<3.0.0",
 ]
 
 [tool.uv.workspace]
@@ -97,6 +98,12 @@ module = [
   "flwr.*",
   "opacus.*",
   "fairlearn.*",
+  "evidently.*",
+  "onnx.*",
+  "onnxruntime.*",
+  "opentelemetry.*",
+  "prometheus_client.*",
+  "locust.*",
 ]
 ignore_missing_imports = true
 

@@ -275,6 +275,27 @@ export default function PlatformDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
+        {models.some((m) => m.drift === "degraded") && (
+          <div
+            role="alert"
+            className="flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100"
+          >
+            <div className="flex items-center gap-2 font-medium">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <span>
+                MODEL DEGRADED: Data drift detected on{" "}
+                {models
+                  .filter((m) => m.drift === "degraded")
+                  .map((m) => m.name)
+                  .join(", ")}
+                . Review MLOps tab to trigger rollback.
+              </span>
+            </div>
+            <Button variant="secondary" onClick={() => setActiveTab("mlops")}>
+              Inspect MLOps
+            </Button>
+          </div>
+        )}
         {activeTab === "patient" && (
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
@@ -519,9 +540,28 @@ export default function PlatformDashboardPage() {
                 <ShieldCheck className="mr-1 inline h-4 w-4 text-emerald-600" />
                 MLOps Registry, Drift Status &amp; One-Click Rollback
               </h2>
-              <Badge tone="success">
-                <CheckCircle2 className="mr-1 h-3 w-3" /> All Services Healthy
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setModels((prev) =>
+                      prev.map((item, idx) =>
+                        idx === 0
+                          ? { ...item, drift: item.drift === "healthy" ? "degraded" : "healthy" }
+                          : item
+                      )
+                    )
+                  }
+                >
+                  Toggle Drift Simulation
+                </Button>
+                <Badge tone={models.some((m) => m.drift === "degraded") ? "warn" : "success"}>
+                  <CheckCircle2 className="mr-1 h-3 w-3" />{" "}
+                  {models.some((m) => m.drift === "degraded")
+                    ? "Drift Degraded Banner Active"
+                    : "All Services Healthy"}
+                </Badge>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -541,7 +581,7 @@ export default function PlatformDashboardPage() {
                       <td className="py-2 font-semibold">{m.champion}</td>
                       <td className="py-2 text-slate-500">{m.previous}</td>
                       <td className="py-2">
-                        <Badge tone="success">{m.drift}</Badge>
+                        <Badge tone={m.drift === "degraded" ? "warn" : "success"}>{m.drift}</Badge>
                       </td>
                       <td className="py-2">
                         <Button variant="secondary" onClick={() => handleRollback(m.name)}>
