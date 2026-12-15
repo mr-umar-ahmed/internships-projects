@@ -13,8 +13,12 @@ export function Card({
 }) {
   return (
     <section
+      style={{
+        backgroundColor: "var(--surface-card)",
+        borderColor: "var(--border-subtle)",
+      }}
       className={cn(
-        "rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900",
+        "rounded-2xl border p-5 shadow-sm backdrop-blur-md transition-colors duration-200",
         className
       )}
     >
@@ -41,10 +45,10 @@ export function Button({
   disabled?: boolean;
 }) {
   const styles = {
-    primary: "bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500",
+    primary: "text-white shadow-sm hover:opacity-95 focus-visible:ring-emerald-500",
     secondary:
-      "border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700",
-    danger: "bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500",
+      "border border-slate-300/80 bg-white/80 text-slate-900 hover:bg-slate-100 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-700",
+    danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:ring-rose-500",
   }[variant];
 
   return (
@@ -53,8 +57,9 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      style={variant === "primary" ? { backgroundColor: "var(--accent-primary)" } : undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-50",
         styles,
         className
       )}
@@ -72,14 +77,22 @@ export function Badge({
   tone?: "neutral" | "success" | "warn" | "danger";
 }) {
   const toneClass = {
-    neutral: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
-    success: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-    warn: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-    danger: "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200",
+    neutral:
+      "border border-slate-200/80 bg-slate-100/90 text-slate-800 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200",
+    success:
+      "border border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-200",
+    warn: "border border-amber-200/90 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/70 dark:text-amber-200",
+    danger:
+      "border border-rose-200/90 bg-rose-50 text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-200",
   }[tone];
 
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", toneClass)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        toneClass
+      )}
+    >
       {children}
     </span>
   );

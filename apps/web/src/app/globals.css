@@ -4,12 +4,89 @@
 
 :root {
   color-scheme: light;
+  --surface-canvas: #f5f7f6;
+  --surface-card: rgba(255, 255, 255, 0.92);
+  --surface-muted: #edf2ef;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --spotlight-color: rgba(16, 185, 129, 0.14);
+  --accent-primary: #059669;
 }
 
 .dark {
   color-scheme: dark;
+  --surface-canvas: #070a0f;
+  --surface-card: rgba(15, 21, 31, 0.88);
+  --surface-muted: #131b27;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --spotlight-color: rgba(52, 211, 153, 0.16);
+  --accent-primary: #10b981;
+}
+
+[data-theme-preset="pinterest"] {
+  --surface-canvas: #faf6f0;
+  --surface-card: rgba(255, 253, 250, 0.96);
+  --surface-muted: #f2ece3;
+  --border-subtle: rgba(120, 88, 64, 0.14);
+  --spotlight-color: rgba(196, 75, 58, 0.13);
+  --accent-primary: #b44b3a;
+}
+
+.dark[data-theme-preset="pinterest"] {
+  --surface-canvas: #141110;
+  --surface-card: rgba(28, 24, 22, 0.92);
+  --surface-muted: #241f1c;
+  --border-subtle: rgba(214, 195, 180, 0.14);
+  --spotlight-color: rgba(234, 118, 96, 0.15);
+  --accent-primary: #e06b57;
+}
+
+[data-theme-preset="obsidian"] {
+  --surface-canvas: #f3f5fa;
+  --surface-card: rgba(255, 255, 255, 0.9);
+  --surface-muted: #e8edf6;
+  --border-subtle: rgba(30, 41, 59, 0.1);
+  --spotlight-color: rgba(14, 165, 233, 0.15);
+  --accent-primary: #0284c7;
+}
+
+.dark[data-theme-preset="obsidian"] {
+  --surface-canvas: #05070c;
+  --surface-card: rgba(12, 17, 29, 0.86);
+  --surface-muted: #11192b;
+  --border-subtle: rgba(148, 163, 184, 0.15);
+  --spotlight-color: rgba(56, 189, 248, 0.18);
+  --accent-primary: #38bdf8;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 24px 24px;
+  @apply text-slate-900 antialiased transition-colors duration-300 dark:text-slate-100;
+}
+
+@keyframes auroraShift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.48;
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.06);
+    opacity: 0.72;
+  }
+}
+
+.aurora-glow {
+  animation: auroraShift 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-glow {
+    animation: none;
+  }
+}
+
+input[type="range"] {
+  accent-color: var(--accent-primary);
 }
