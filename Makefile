@@ -1,4 +1,4 @@
-.PHONY: setup lint format typecheck test test-cov docker-up docker-down train-vitalsense train-pricemind datasets-audit demo
+.PHONY: setup lint format typecheck test test-cov docker-up docker-down train-vitalsense train-pricemind datasets-audit benchmarks demo
 
 UV := py -3.12 -m uv
 PYTHON := .venv/Scripts/python
@@ -54,5 +54,8 @@ train-pricemind-baselines:
 train-pricemind-rl:
 	$(UV) run python -m pricemind.models.train_rl
 
+benchmarks:
+	$(UV) run python scripts/reproduce_results.py
+
 demo:
-	@echo "Implemented progressively across Phases 2-12 (full <10m demo ready in Phase 12)."
+	$(UV) run python scripts/run_demo.py

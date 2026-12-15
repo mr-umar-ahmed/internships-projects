@@ -2,6 +2,12 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.12.0] - Phase 12 (Final Polish, Reproducible Benchmarks, `make demo` & Recruiter Artifacts)
+### Added
+- `scripts/reproduce_results.py` (`make benchmarks`): Runs/aggregates VitalSense, PriceMind, Flower+Opacus DP-SGD, Fairlearn EO mitigation, ONNX INT8 latency, and Lab-Demand-Pricing metrics to `data/artifacts/platform_benchmarks.json` and auto-updates `README.md` benchmark tables.
+- `scripts/run_demo.py` (`make demo`): Under-10-minute end-to-end showcase across VitalSense triage/FHIR, PriceMind MRP guardrails, Lab-Demand-Pricing smoothing, and Prometheus/OpenTelemetry observability.
+- `README.md` (final architecture Mermaid diagram, ethics/limitations, reproducible benchmarks, quickstart, hybrid Vercel frontend guide), `apps/web/vercel.json`, `docs/DEMO_SCRIPT.md`, `docs/RESUME_BULLETS.md`, and `ADR-039`.
+
 ## [0.11.0] - Phase 11 (Observability, ONNX INT8, Load/Chaos Tests & Lab Demand Pricing Bridge)
 ### Added
 - `platform_core.observability`: OpenTelemetry `TracerProvider` + `InMemorySpanBuffer` (`tracing.py`) and Prometheus `/metrics` middleware (`metrics.py`) with `X-Trace-Id`, `X-Request-Latency-Ms`, and documented `p50=25ms` / `p95=80ms` latency budgets.

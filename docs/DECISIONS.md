@@ -328,3 +328,13 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Enforce `LabSlotPricingRequest` (`extra="forbid"`) and `PROHIBITED_CLINICAL_PRICING_FIELDS` to allow ONLY slot utilization, bundle size, and reagent days-to-expiry, paired with an offline-first MedX rate-card sync architecture.
 - **Choice:** Option 2 — strictly clinical-blind slot/reagent pricing + MedX offline sync contract.
 - **Why:** Delivers operational lab efficiency while making health/urgency-based price discrimination structurally impossible (`HTTP 422`).
+
+---
+
+## ADR-039: Script-Populated README Benchmarks & Split Local-Backend / Optional Vercel UI Topology
+- **Problem:** Hand-edited README benchmark tables drift quickly or risk unverified claims, while recruiters often want an instant clickable UI alongside the local-first Docker ML backend.
+- **Options:**
+  1. Manually paste metrics into `README.md` and deploy heavy ML containers to paid cloud hosts.
+  2. Auto-render `README.md` tables directly from `scripts/reproduce_results.py` (`make benchmarks`), provide a `< 10` minute `make demo` command (`scripts/run_demo.py`), and keep FastAPI/ML/DB local while optionally previewing only `apps/web` via `apps/web/vercel.json`.
+- **Choice:** Option 2 — script-generated README tables + local `make demo` + optional static/Next.js Vercel UI preview.
+- **Why:** Guarantees zero fabricated numbers in `README.md`, zero cloud spend, and frictionless recruiter onboarding.
