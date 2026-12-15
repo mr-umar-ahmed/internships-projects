@@ -1,0 +1,6 @@
+experiment_name: pricemind_phase6_baselines
+run_name: simulator_demand_baselines
+seed: 42
+mode: smoke
+n_logging_episodes: 6
+episode_days: 60
