@@ -224,3 +224,29 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Report clipped IPS, Self-Normalized IPS (SNIPS), and cross-fitted Doubly Robust (DR) estimators alongside 95% bootstrap confidence intervals and Kish ESS.
 - **Choice:** Option 2 — multi-estimator OPE with bootstrap CIs and ESS.
 - **Why:** Prevents deploying an offline RL policy whose apparent lift is an artifact of importance-weight variance.
+
+---
+
+## ADR-027: Sequential A/B Testing with CUPED & Safety Guardrail Auto-Stop
+- **Problem:** Naive A/B tests either peek repeatedly (inflating false positives) or run overly long due to noisy user revenue variance.
+- **Options:**
+  1. Fixed-horizon t-test without variance reduction or automated guardrails.
+  2. Pair CUPED pre-period covariate adjustment with O'Brien-Fleming sequential z-boundaries and automatic `STOP_GUARDRAIL_BREACH` triggers on cart-abandonment spikes.
+- **Choice:** Option 2 — CUPED + sequential boundary + guardrail auto-stop (`pricemind.business.ab_testing`).
+- **Why:** Cuts variance >50% when pre-period correlation exists while halting harmful pricing policies immediately.
+
+## ADR-028: Defense-in-Depth Pricing Safety (MRP Guardrails, Anomaly Screen, Shadow Mode & Approvals)
+- **Problem:** Even well-trained RL policies can misbehave on corrupted competitor scrapes or make sudden brand-damaging price jumps.
+- **Options:**
+  1. Serve raw model actions directly to production users.
+  2. Gate every quote through MAD competitor anomaly screening, `PriceGuardrailEngine` (Indian MRP cap, margin/brand floors, cooldowns), `ShadowModeRunner`, and `PriceApprovalQueue` for >10% moves.
+- **Choice:** Option 2 — layered guardrails + shadow mode + human approval queue.
+- **Why:** Matches real e-commerce pricing platform controls where models propose prices inside deterministic safety envelopes.
+
+## ADR-029: Repeated Duopoly MARL Diagnostics for Price Wars & Tacit Collusion
+- **Problem:** Independent RL pricing agents interacting in the same marketplace can trigger destructive price wars or learn supra-competitive tacit collusion.
+- **Options:**
+  1. Evaluate RL policies in single-agent static markets only.
+  2. Add `simulate_competing_sellers()` measuring `price_war_rate` and Calvano's `collusion_risk_index` relative to Bertrand-Nash and Monopoly benchmarks.
+- **Choice:** Option 2 — explicit two-seller MARL benchmark (`pricemind.models.marl`).
+- **Why:** Surfaces multi-agent equilibrium risks before deploying adaptive RL agents into competitive categories.

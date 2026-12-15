@@ -93,6 +93,7 @@ module = [
   "lime.*",
   "dice_ml.*",
   "stable_baselines3.*",
+  "scipy.*",
 ]
 ignore_missing_imports = true
 

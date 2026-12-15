@@ -2,6 +2,14 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [0.8.0] - Phase 8 (PriceMind Business Engine, A/B CUPED, Shadow Mode, MARL & Fairness)
+### Added
+- `pricemind.business.guardrails`: `PriceGuardrailEngine` (Indian MRP cap, margin/brand floors, cooldown lock, daily delta cap, human approval flag) and `compute_expiry_markdown_price`.
+- `pricemind.business.ab_testing`: Sample-size power calculator, `apply_cuped` variance reduction, and sequential O'Brien-Fleming A/B evaluation with guardrail auto-stop (`STOP_GUARDRAIL_BREACH`).
+- `pricemind.business.workflow`: `ShadowModeRunner` and `PriceApprovalQueue` (submit/approve/reject overrides).
+- `pricemind.fairness.audit`: Robust MAD competitor-feed anomaly detector, signed-driver `explain_price_decision`, and `audit_pricing_proxy_fairness`.
+- `pricemind.models.marl`: Repeated logit-Bertrand duopoly Q-learning simulation (`simulate_competing_sellers`) measuring price wars and Calvano's `collusion_risk_index`.
+
 ## [0.7.0] - Phase 7 (PriceMind Bandits, Constrained SB3 RL, Offline RL & OPE)
 ### Added
 - `pricemind.models.reward`: Multi-objective pricing reward (`profit + LTV - churn - fairness - stockout`) with `# TODO(umar):` hook (`USE_REFERENCE_REWARDS`).

@@ -23,6 +23,7 @@ from pricemind.models.demand import (
     predict_nbeats_quantiles,
     train_nbeats_quantile,
 )
+from pricemind.models.marl import MARLDuopolyReport, simulate_competing_sellers
 from pricemind.models.offline_rl import (
     CQLPricingPolicy,
     IQLPricingPolicy,
@@ -51,6 +52,7 @@ __all__ = [
     "LinUCBBanditPolicy",
     "LinearThompsonSamplingPolicy",
     "LoggedTransitionBatch",
+    "MARLDuopolyReport",
     "NBeatsQuantileNet",
     "OPEEstimate",
     "PolicyEvaluationResult",
@@ -68,6 +70,7 @@ __all__ = [
     "evaluate_pricing_policy",
     "evaluate_quantile_forecast",
     "predict_nbeats_quantiles",
+    "simulate_competing_sellers",
     "train_nbeats_quantile",
     "train_sb3_pricing_agent",
 ]
