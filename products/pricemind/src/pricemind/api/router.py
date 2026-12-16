@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from platform_core.data_contracts import PriceRecommendation, PricingContextEvent
 from platform_core.serving import AuthConfig, Role, TokenPayload, make_role_dependency
 from platform_core.serving.db import AuditLogEntry, PricingApprovalRecord, ShadowLogRecord
+from pricemind.api.predictor import PriceMindServingPredictor
 from pricemind.business import (
     PriceGuardrailEngine,
-    compute_expiry_markdown_price,
     evaluate_ab_experiment,
 )
 from pricemind.fairness import detect_competitor_price_anomaly, explain_price_decision
@@ -49,40 +49,17 @@ class ABExperimentRequest(BaseModel):
     max_abandonment_lift: float = Field(default=0.05, gt=0.0)
 
 
-def _propose_candidate_price(event: PricingContextEvent, safe_comp_price: float | None) -> float:
-    base = event.current_price
-    if event.seasonality_tag == "diwali_peak":
-        base *= 1.12
-    elif event.seasonality_tag == "weekend":
-        base *= 1.05
-    elif event.seasonality_tag == "clearance":
-        base *= 0.88
-
-    if safe_comp_price is not None:
-        base = 0.65 * base + 0.35 * safe_comp_price
-    if event.inventory_on_hand < 15:
-        base *= 1.06
-
-    if event.days_to_expiry is not None and event.days_to_expiry <= 14:
-        return compute_expiry_markdown_price(
-            base_price=base,
-            base_cost=event.base_cost,
-            mrp_cap=event.mrp_cap,
-            days_to_expiry=event.days_to_expiry,
-            inventory_on_hand=event.inventory_on_hand,
-        )
-    return round(base, 2)
-
-
 def build_pricemind_router(
     *,
     auth_config: AuthConfig,
     session_factory: sessionmaker[Session],
+    artifacts_dir: str | None = None,
 ) -> APIRouter:
-    """Create RBAC-protected PriceMind API router backed by SQLAlchemy."""
+    """Create RBAC-protected PriceMind API router backed by SQLAlchemy & trained forecaster."""
     router = APIRouter(prefix="/api/v1/pricemind", tags=["pricemind"])
     seller_roles: Any = make_role_dependency(auth_config, Role.SELLER, Role.ANALYST, Role.ADMIN)
     engine = PriceGuardrailEngine()
+    predictor = PriceMindServingPredictor(artifacts_dir=artifacts_dir)
 
     @router.post("/quote")
     def generate_quote(
@@ -101,7 +78,13 @@ def build_pricemind_router(
             safe_comp = anomaly_report.safe_price
             evt = evt.model_copy(update={"competitor_price": safe_comp})
 
-        raw_candidate = _propose_candidate_price(evt, safe_comp)
+        low_grid = max(evt.base_cost * 1.05, evt.current_price * 0.75)
+        high_grid = min(evt.mrp_cap, evt.current_price * 1.25)
+        raw_candidate, elasticity_curve, model_source = predictor.propose_price_and_curve(
+            evt,
+            lower_bound=low_grid,
+            upper_bound=max(low_grid + 1.0, high_grid),
+        )
         decision = engine.evaluate(
             evt,
             raw_candidate,
@@ -114,25 +97,10 @@ def build_pricemind_router(
             recommended_price=decision.final_price,
             lower_bound=decision.lower_bound,
             upper_bound=decision.upper_bound,
-            policy_name="pricemind_constrained_policy_v1",
+            policy_name=f"pricemind_{model_source}_v1",
             explanation_drivers=explanation.driver_contributions,
             requires_human_approval=decision.requires_human_approval,
         )
-
-        # Build elasticity curve points around current quote for Seller UI chart
-        price_grid = np.linspace(decision.lower_bound, decision.upper_bound, 9)
-        elasticity_curve = [
-            {
-                "price": round(float(p), 2),
-                "expected_demand": round(18.0 * (evt.current_price / max(1.0, float(p))) ** 1.6, 2),
-                "expected_profit": round(
-                    (float(p) - evt.base_cost)
-                    * (18.0 * (evt.current_price / max(1.0, float(p))) ** 1.6),
-                    2,
-                ),
-            }
-            for p in price_grid
-        ]
 
         with session_factory() as db:
             if decision.requires_human_approval:
@@ -185,6 +153,7 @@ def build_pricemind_router(
             "explanation": explanation.model_dump(),
             "competitor_anomaly": anomaly_report.model_dump() if anomaly_report else None,
             "elasticity_curve": elasticity_curve,
+            "model_source": model_source,
         }
 
     @router.get("/approvals")

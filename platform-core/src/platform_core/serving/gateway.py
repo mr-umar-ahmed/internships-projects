@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import text
 
+from lab_demand_pricing import build_lab_pricing_router
 from platform_core.monitoring import evaluate_data_drift
 from platform_core.observability import (
     DEFAULT_P50_BUDGET_MS,
@@ -25,9 +26,17 @@ from platform_core.serving.auth import (
     create_access_token,
     make_role_dependency,
 )
+from platform_core.serving.cache import CacheBackend, InMemoryTTLCache, RedisCacheBackend
 from platform_core.serving.db import AuditLogEntry, create_db_engine, init_db, make_session_factory
 from pricemind.api import build_pricemind_router
 from vitalsense.api import build_vitalsense_router
+
+DEFAULT_ALLOWED_ORIGINS: list[str] = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "https://web-kappa-eight-90.vercel.app",
+]
 
 
 class DemoTokenRequest(BaseModel):
@@ -85,17 +94,39 @@ def create_platform_gateway(
         except Exception:
             return False
 
+    redis_url = os.getenv("REDIS_URL")
+    cache_backend: CacheBackend = InMemoryTTLCache()
+    cache_kind = "memory_ttl"
+    if redis_url:
+        try:
+            rc = RedisCacheBackend(redis_url)
+            rc.set("mlplatform:startup_ping", "ok", ttl_seconds=10)
+            cache_backend = rc
+            cache_kind = "redis"
+        except Exception:
+            cache_backend = InMemoryTTLCache()
+            cache_kind = "memory_ttl_fallback"
+
+    origins_env = os.getenv("ALLOWED_ORIGINS", "")
+    cors_origins = (
+        [o.strip() for o in origins_env.split(",") if o.strip()]
+        if origins_env
+        else DEFAULT_ALLOWED_ORIGINS
+    )
+
     app = create_base_app(
         title="internships-ml-platform-gateway",
-        version="0.11.0",
+        version="1.0.0",
         auth_config=cfg,
+        cache_backend=cache_backend,
         ready_check=_ready_check,
     )
     app.state.infra_flags = infra_flags
+    app.state.cache_kind = cache_kind
     metrics, _, span_buffer = attach_observability(app)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173"],
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -121,8 +152,24 @@ def create_platform_gateway(
     for entry in app.state.mlops_models:
         metrics.set_model_health(entry["name"], degraded=False, drift_share=0.0)
 
-    app.include_router(build_vitalsense_router(auth_config=cfg, session_factory=session_factory))
-    app.include_router(build_pricemind_router(auth_config=cfg, session_factory=session_factory))
+    artifacts_root = os.getenv("ARTIFACTS_DIR")
+    vs_art = f"{artifacts_root}/vitalsense" if artifacts_root else None
+    pm_art = f"{artifacts_root}/pricemind" if artifacts_root else None
+    app.include_router(
+        build_vitalsense_router(
+            auth_config=cfg,
+            session_factory=session_factory,
+            artifacts_dir=vs_art,
+        )
+    )
+    app.include_router(
+        build_pricemind_router(
+            auth_config=cfg,
+            session_factory=session_factory,
+            artifacts_dir=pm_art,
+        )
+    )
+    app.include_router(build_lab_pricing_router(auth_config=cfg))
 
     admin_only: Any = make_role_dependency(cfg, Role.ADMIN)
     analyst_or_admin: Any = make_role_dependency(cfg, Role.ANALYST, Role.ADMIN)
@@ -144,6 +191,7 @@ def create_platform_gateway(
                 "p50": DEFAULT_P50_BUDGET_MS,
                 "p95": DEFAULT_P95_BUDGET_MS,
             },
+            "cache_backend": app.state.cache_kind,
             "recorded_spans": len(span_buffer.spans),
         }
 

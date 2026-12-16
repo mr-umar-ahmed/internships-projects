@@ -2,6 +2,12 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [1.0.0] - Full-Stack Craft Editorial UI & End-to-End Model Serving
+### Added / Changed
+- **Backend Model Serving & Gateway Wiring:** Added `VitalSenseServingPredictor` (`vitalsense_screening.int8.onnx` CPU inference) and `PriceMindServingPredictor` (`LightGBMQuantileForecaster` optimization), mounted `/api/v1/lab-pricing/quote` on `platform_core.serving.gateway`, enabled `REDIS_URL` cache selection & `ALLOWED_ORIGINS` CORS support for Vercel preview integration, and added `scripts/bootstrap_models.py` + `scripts/fetch_open_data.py`.
+- **Docker, Compose, K8s & CI:** Updated `infra/docker/Dockerfile.api` to launch `create_platform_gateway --factory`, added `api` service to `infra/docker-compose.yml`, added Kubernetes manifests (`infra/k8s/mlplatform-api.yaml`), and enabled CI runs on `feat/**` branches + Vitest frontend checks.
+- **Craft Editorial UI (`apps/web`) & PWA (`apps/mobile-pwa`):** Redesigned `/` with a daylight Craft.do aesthetic (floating pill navbar, sky paper-collage hero + rising app window, `#BDCEF9` periwinkle / `#FCE786` butter / `#9CE2B5` mint showcase blocks, interactive benchmark cards, contrasting tiers), added `/workspace` wired via typed `apiClient.ts` with fallback mode, added Vitest UI tests, and added `apps/mobile-pwa/public/index.html`.
+
 ## [0.12.0] - Phase 12 (Final Polish, Reproducible Benchmarks, `make demo` & Recruiter Artifacts)
 ### Added
 - `scripts/reproduce_results.py` (`make benchmarks`): Runs/aggregates VitalSense, PriceMind, Flower+Opacus DP-SGD, Fairlearn EO mitigation, ONNX INT8 latency, and Lab-Demand-Pricing metrics to `data/artifacts/platform_benchmarks.json` and auto-updates `README.md` benchmark tables.

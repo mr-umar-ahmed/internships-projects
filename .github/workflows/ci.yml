@@ -2,7 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
 
@@ -95,6 +95,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run typecheck
+          npm test
           npm run build
 
       - name: Build & test offline mobile PWA

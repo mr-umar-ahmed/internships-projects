@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,12 +18,12 @@ from platform_core.data_contracts import (
 from platform_core.explain import (
     CounterfactualChange,
     CounterfactualResult,
-    FeatureAttribution,
     LocalExplanation,
 )
 from platform_core.privacy import scrub_pii_text
 from platform_core.serving import AuthConfig, Role, TokenPayload, make_role_dependency
 from platform_core.serving.db import AuditLogEntry, ConsentRecord, DoctorFeedbackRecord
+from vitalsense.api.predictor import VitalSenseServingPredictor
 from vitalsense.clinical import (
     build_abdm_mock_record,
     evaluate_triage,
@@ -73,55 +72,15 @@ class FHIRExportRequest(BaseModel):
     triage_level: str = "routine"
 
 
-def _compute_screening_risk(
-    req: ClinicalAssessmentRequest,
-) -> tuple[float, float, list[FeatureAttribution]]:
-    latest = req.vitals[-1] if req.vitals else None
-    sbp = latest.systolic_bp_mmhg if latest and latest.systolic_bp_mmhg is not None else 120.0
-    glu = latest.glucose_mg_dl if latest and latest.glucose_mg_dl is not None else 100.0
-    bmi = req.bmi if req.bmi is not None else 25.0
-
-    # Transparent calibrated screening score for interactive API/UI demo
-    age_term = 0.03 * (req.age_years - 45.0)
-    sbp_term = 0.025 * (sbp - 125.0)
-    glu_term = 0.022 * (glu - 115.0)
-    bmi_term = 0.08 * (bmi - 25.0)
-    logit = -0.4 + age_term + sbp_term + glu_term + bmi_term
-    prob = float(1.0 / (1.0 + math.exp(-logit)))
-    uncertainty = round(0.04 + 0.12 * (1.0 - abs(2.0 * prob - 1.0)), 4)
-
-    attributions = sorted(
-        [
-            FeatureAttribution(
-                feature="glucose_mg_dl", value=round(glu, 1), attribution=round(glu_term * 0.25, 4)
-            ),
-            FeatureAttribution(
-                feature="systolic_bp_mmhg",
-                value=round(sbp, 1),
-                attribution=round(sbp_term * 0.25, 4),
-            ),
-            FeatureAttribution(
-                feature="bmi", value=round(bmi, 1), attribution=round(bmi_term * 0.25, 4)
-            ),
-            FeatureAttribution(
-                feature="age_years",
-                value=float(req.age_years),
-                attribution=round(age_term * 0.25, 4),
-            ),
-        ],
-        key=lambda a: abs(a.attribution),
-        reverse=True,
-    )
-    return round(prob, 4), uncertainty, attributions
-
-
 def build_vitalsense_router(
     *,
     auth_config: AuthConfig,
     session_factory: sessionmaker[Session],
+    artifacts_dir: str | None = None,
 ) -> APIRouter:
-    """Create RBAC-protected VitalSense API router backed by SQLAlchemy."""
+    """Create RBAC-protected VitalSense API router backed by SQLAlchemy and ONNX predictor."""
     router = APIRouter(prefix="/api/v1/vitalsense", tags=["vitalsense"])
+    predictor = VitalSenseServingPredictor(artifacts_dir=artifacts_dir)
     any_clinical_role: Any = make_role_dependency(
         auth_config, Role.PATIENT, Role.DOCTOR, Role.ADMIN
     )
@@ -206,7 +165,7 @@ def build_vitalsense_router(
                     detail="Consent has been withdrawn for this patient_id.",
                 )
 
-            risk_prob, std_val, attrs = _compute_screening_risk(req)
+            risk_prob, std_val, attrs, model_source = predictor.predict_with_attributions(req)
             latest_vitals = req.vitals[-1] if req.vitals else None
             missing_core_vitals = latest_vitals is None or (
                 latest_vitals.systolic_bp_mmhg is None
@@ -294,6 +253,7 @@ def build_vitalsense_router(
             "prevention_plan": plan.model_dump(),
             "patient_explanation": patient_exp.model_dump(),
             "clinician_explanation": clinician_exp.model_dump(),
+            "model_source": model_source,
             "disclaimer": VITALSENSE_DISCLAIMER,
         }
 

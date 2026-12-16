@@ -28,6 +28,12 @@ datasets-audit:
 	$(UV) run python -m vitalsense.data.audit
 	$(UV) run python -m pricemind.data.download --mode synthetic
 
+fetch-open-data:
+	$(UV) run python scripts/fetch_open_data.py
+
+bootstrap-models:
+	$(UV) run python scripts/bootstrap_models.py
+
 docker-up:
 	docker compose -f infra/docker-compose.yml up -d
 

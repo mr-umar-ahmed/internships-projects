@@ -1,4 +1,4 @@
-# CPU-first multi-stage container for VitalSense & PriceMind API services
+# CPU-first multi-stage container for VitalSense, PriceMind & Lab Bridge API Gateway
 FROM python:3.12-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -37,11 +37,16 @@ COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/platform-core /app/platform-core
 COPY --from=builder /app/products /app/products
 COPY --from=builder /app/bridge /app/bridge
+COPY infra/alembic.ini /app/infra/alembic.ini
+COPY infra/alembic /app/infra/alembic
+COPY scripts /app/scripts
+
+RUN mkdir -p /app/data/artifacts && chown -R appuser:appuser /app/data
 
 USER appuser
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python -c "import platform_core.serving; print('ok')" || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')" || exit 1
 
-CMD ["uvicorn", "platform_core.serving.app:create_base_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "platform_core.serving.gateway:create_platform_gateway", "--factory", "--host", "0.0.0.0", "--port", "8000"]

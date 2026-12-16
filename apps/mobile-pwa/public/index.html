@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitalSense Offline Assistant</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f8fd; color: #111315; }
+    .notice { background: #fff8db; border-bottom: 1px solid #f5df87; padding: 8px 16px; text-align: center; font-size: 12px; font-weight: 600; color: #664d03; }
+    main { max-width: 520px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid rgba(17,19,21,0.08); border-radius: 22px; padding: 20px; box-shadow: 0 8px 28px rgba(17,19,21,0.05); }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e3a8a; }
+    label { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; }
+    input, select { width: 100%; margin-top: 4px; padding: 10px; border-radius: 12px; border: 1px solid rgba(17,19,21,0.14); font-size: 14px; box-sizing: border-box; }
+    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    button { flex: 1; border: none; border-radius: 999px; padding: 11px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .primary { background: #111315; color: #fff; }
+    .secondary { background: #f3f4f6; color: #111315; }
+    #status { margin-top: 14px; font-size: 12px; color: #374151; }
+  </style>
+</head>
+<body>
+  <div class="notice">NOT A MEDICAL DEVICE. Public &amp; synthetic educational demonstration only.</div>
+  <main>
+    <div class="card">
+      <span class="pill" id="net-badge">Checking Network...</span>
+      <h1 style="margin: 10px 0 4px; font-size: 20px;">VitalSense Offline Vitals</h1>
+      <p style="margin: 0; font-size: 12px; color: #5c626e;">Queue readings locally when offline; auto-syncs to FastAPI when reconnected.</p>
+
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="en-IN">English (EN)</option>
+        <option value="hi-IN">हिन्दी (HI)</option>
+        <option value="kn-IN">ಕನ್ನಡ (KN)</option>
+        <option value="ur-IN">اردو (UR - RTL)</option>
+      </select>
+
+      <label for="sbp">Systolic BP (mmHg)</label>
+      <input id="sbp" type="number" min="50" max="280" value="136" />
+
+      <label for="glu">Glucose (mg/dL)</label>
+      <input id="glu" type="number" min="20" max="800" value="142" />
+
+      <div class="actions">
+        <button class="secondary" type="button" id="voice-btn">Voice Entry</button>
+        <button class="primary" type="button" id="queue-btn">Queue Offline</button>
+      </div>
+      <div id="status">Ready.</div>
+    </div>
+  </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    const badge = document.getElementById("net-badge");
+    const statusEl = document.getElementById("status");
+    const langSel = document.getElementById("lang");
+    const updateNet = () => {
+      badge.textContent = navigator.onLine ? "Online · Sync Enabled" : "Offline · Queuing Locally";
+    };
+    window.addEventListener("online", updateNet);
+    window.addEventListener("offline", updateNet);
+    updateNet();
+
+    langSel.addEventListener("change", () => {
+      document.documentElement.dir = langSel.value.startsWith("ur") ? "rtl" : "ltr";
+    });
+
+    document.getElementById("queue-btn").addEventListener("click", () => {
+      const sbp = Number(document.getElementById("sbp").value);
+      const glu = Number(document.getElementById("glu").value);
+      const existing = JSON.parse(localStorage.getItem("vs_pwa_queue") || "[]");
+      existing.push({ sbp, glu, ts: new Date().toISOString() });
+      localStorage.setItem("vs_pwa_queue", JSON.stringify(existing));
+      statusEl.textContent = "Queued locally (" + existing.length + " pending readings).";
+    });
+
+    document.getElementById("voice-btn").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        statusEl.textContent = "Web Speech API unavailable in this browser.";
+        return;
+      }
+      const rec = new SR();
+      rec.lang = langSel.value;
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript || "";
+        const nums = text.match(/\d+/g) || [];
+        if (nums[0]) document.getElementById("sbp").value = nums[0];
+        if (nums[1]) document.getElementById("glu").value = nums[1];
+        statusEl.textContent = "Captured voice: " + text;
+      };
+      rec.start();
+    });
+  </script>
+</body>
+</html>

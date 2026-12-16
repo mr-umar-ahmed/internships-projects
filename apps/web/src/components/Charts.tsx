@@ -18,27 +18,26 @@ export function ShapForceChart({ items }: { items: ShapBarItem[] }) {
         return (
           <div key={item.feature} className="space-y-1 text-xs">
             <div className="flex items-center justify-between font-medium">
-              <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                {item.feature}{" "}
-                <span className="text-slate-500 dark:text-slate-400">({item.value})</span>
+              <span className="font-mono text-[11px] text-[#374151]">
+                {item.feature} <span className="text-[#6B7280]">({item.value})</span>
               </span>
               <span
                 className={
                   positive
-                    ? "font-mono font-semibold text-rose-600 dark:text-rose-400"
-                    : "font-mono font-semibold text-emerald-600 dark:text-emerald-400"
+                    ? "font-mono font-semibold text-[#C83737]"
+                    : "font-mono font-semibold text-[#15803D]"
                 }
               >
                 {positive ? "+" : ""}
                 {item.attribution.toFixed(3)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/80">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
               <div
                 className={
                   positive
-                    ? "h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-300"
-                    : "h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
+                    ? "h-full rounded-full bg-[#E6524B] transition-all duration-300"
+                    : "h-full rounded-full bg-[#2E9E6B] transition-all duration-300"
                 }
                 style={{ width: `${pct}%` }}
               />
@@ -85,7 +84,7 @@ export function ElasticityChart({
       : "";
 
   const activePt =
-    activePrice !== undefined
+    activePrice !== undefined && coords.length > 0
       ? coords.reduce((best, curr) =>
           Math.abs(curr.pt.price - activePrice) < Math.abs(best.pt.price - activePrice)
             ? curr
@@ -96,14 +95,14 @@ export function ElasticityChart({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full rounded-xl border border-slate-200/80 bg-slate-50/70 dark:border-slate-800/80 dark:bg-slate-950/70"
+      className="w-full rounded-2xl border border-black/[0.06] bg-[#F9FAFC]"
       role="img"
       aria-label="Price Elasticity and Expected Profit Curve"
     >
       <defs>
-        <linearGradient id="elasticityFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.02" />
+        <linearGradient id="craftProfitFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#3B6DF0" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#3B6DF0" stopOpacity="0.02" />
         </linearGradient>
       </defs>
 
@@ -116,17 +115,17 @@ export function ElasticityChart({
             x2={width - pad}
             y1={yLine}
             y2={yLine}
-            stroke="currentColor"
+            stroke="#111315"
             strokeOpacity="0.08"
             strokeDasharray="4 4"
           />
         );
       })}
 
-      {areaPath && <path d={areaPath} fill="url(#elasticityFill)" />}
+      {areaPath && <path d={areaPath} fill="url(#craftProfitFill)" />}
       <polyline
         fill="none"
-        stroke="var(--accent-primary)"
+        stroke="#2756D9"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -135,14 +134,13 @@ export function ElasticityChart({
 
       {coords.map((c) => (
         <g key={c.pt.price}>
-          <circle cx={c.x} cy={c.y} r="3.5" fill="var(--accent-primary)" />
+          <circle cx={c.x} cy={c.y} r="3.5" fill="#2756D9" />
           <text
             x={c.x}
             y={height - 8}
             textAnchor="middle"
             fontSize="9"
-            fill="currentColor"
-            fillOpacity="0.7"
+            fill="#5C626E"
           >
             ₹{Math.round(c.pt.price)}
           </text>
@@ -156,18 +154,12 @@ export function ElasticityChart({
             x2={activePt.x}
             y1={pad}
             y2={height - pad}
-            stroke="var(--accent-primary)"
-            strokeOpacity="0.35"
+            stroke="#111315"
+            strokeOpacity="0.3"
             strokeDasharray="3 3"
           />
-          <circle
-            cx={activePt.x}
-            cy={activePt.y}
-            r="7"
-            fill="var(--accent-primary)"
-            fillOpacity="0.2"
-          />
-          <circle cx={activePt.x} cy={activePt.y} r="4.5" fill="#ffffff" stroke="var(--accent-primary)" strokeWidth="2.5" />
+          <circle cx={activePt.x} cy={activePt.y} r="7" fill="#2756D9" fillOpacity="0.18" />
+          <circle cx={activePt.x} cy={activePt.y} r="4.5" fill="#FFFFFF" stroke="#111315" strokeWidth="2.5" />
         </g>
       )}
     </svg>

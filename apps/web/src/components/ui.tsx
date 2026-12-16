@@ -13,12 +13,8 @@ export function Card({
 }) {
   return (
     <section
-      style={{
-        backgroundColor: "var(--surface-card)",
-        borderColor: "var(--border-subtle)",
-      }}
       className={cn(
-        "rounded-2xl border p-5 shadow-sm backdrop-blur-md transition-colors duration-200",
+        "rounded-2xl border border-black/[0.08] bg-white p-5 shadow-[0_6px_24px_rgba(17,19,21,0.04)]",
         className
       )}
     >
@@ -38,17 +34,18 @@ export function Button({
 }: {
   children: React.ReactNode;
   onClick?: () => void;
-  variant?: "primary" | "secondary" | "danger";
+  variant?: "primary" | "secondary" | "danger" | "ghost";
   type?: "button" | "submit";
   className?: string;
   ariaLabel?: string;
   disabled?: boolean;
 }) {
   const styles = {
-    primary: "text-white shadow-sm hover:opacity-95 focus-visible:ring-emerald-500",
+    primary: "bg-[#111315] text-white hover:bg-[#272A30] focus-visible:ring-[#111315]",
     secondary:
-      "border border-slate-300/80 bg-white/80 text-slate-900 hover:bg-slate-100 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-700",
-    danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:ring-rose-500",
+      "border border-black/15 bg-white text-[#111315] hover:bg-[#F5F6F8] focus-visible:ring-slate-500",
+    danger: "bg-[#E5484D] text-white hover:bg-[#CD2B31] focus-visible:ring-rose-500",
+    ghost: "text-[#5C626E] hover:bg-black/5 hover:text-[#111315]",
   }[variant];
 
   return (
@@ -57,9 +54,8 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      style={variant === "primary" ? { backgroundColor: "var(--accent-primary)" } : undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition duration-150 focus:outline-none focus-visible:ring-2 disabled:opacity-50",
         styles,
         className
       )}
@@ -74,22 +70,20 @@ export function Badge({
   tone = "neutral",
 }: {
   children: React.ReactNode;
-  tone?: "neutral" | "success" | "warn" | "danger";
+  tone?: "neutral" | "success" | "warn" | "danger" | "blue";
 }) {
   const toneClass = {
-    neutral:
-      "border border-slate-200/80 bg-slate-100/90 text-slate-800 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200",
-    success:
-      "border border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-200",
-    warn: "border border-amber-200/90 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/70 dark:text-amber-200",
-    danger:
-      "border border-rose-200/90 bg-rose-50 text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-200",
+    neutral: "bg-[#F3F4F6] text-[#374151] border border-black/5",
+    success: "bg-[#DBF3E4] text-[#14532D] border border-[#9CE2B5]",
+    warn: "bg-[#FEF3C7] text-[#78350F] border border-[#FDE68A]",
+    danger: "bg-[#FFE5E5] text-[#881337] border border-[#FECACA]",
+    blue: "bg-[#E2ECFF] text-[#1E3A8A] border border-[#BDD2FF]",
   }[tone];
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
         toneClass
       )}
     >

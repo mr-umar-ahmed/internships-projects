@@ -68,6 +68,25 @@ services:
     depends_on:
       - prometheus
 
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.api
+    container_name: mlplatform-api
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mlplatform}:${POSTGRES_PASSWORD:-localdev_change_me}@postgres:5432/${POSTGRES_DB:-mlplatform}
+      REDIS_URL: redis://redis:6379/0
+      ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,https://web-kappa-eight-90.vercel.app
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   mlflow_data:
