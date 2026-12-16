@@ -1,0 +1,9 @@
+experiment_name: vitalsense_phase4_deep
+run_name: multitask_survival_conformal
+seed: 42
+mode: smoke
+n_patients: 240
+seq_len: 14
+epochs: 12
+ensemble_size: 2
+conformal_alpha: 0.10

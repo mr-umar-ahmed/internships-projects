@@ -1,0 +1,56 @@
+# Python & Virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Node / Next.js / PWA
+node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+apps/mobile-pwa/dist/
+*.tsbuildinfo
+.turbo/
+.vercel/
+
+# ML artifacts, data caches, local secrets
+*.pkl
+*.joblib
+*.onnx
+*.pt
+*.pth
+mlruns/
+mlartifacts/
+catboost_info/
+*.db
+.dvc/cache/
+.dvc/tmp/
+.dvc_local_remote/
+data/raw/
+data/processed/
+data/external/
+data/artifacts/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/fixtures/
+.env
+.env.local
+*.secret
+kaggle.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

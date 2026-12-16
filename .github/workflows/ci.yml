@@ -1,0 +1,104 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync workspace dependencies
+        run: uv sync --frozen --all-packages
+
+      - name: Ruff lint
+        run: uv run ruff check platform-core products bridge
+
+      - name: Black format check
+        run: uv run black --check platform-core products bridge
+
+      - name: Mypy static type check
+        run: uv run mypy platform-core products bridge
+
+      - name: Pytest with 80%+ coverage gate
+        run: >
+          uv run pytest
+          --cov=platform_core
+          --cov=vitalsense
+          --cov=pricemind
+          --cov=lab_demand_pricing
+          --cov-report=term-missing
+          --cov-fail-under=80
+
+      - name: Dataset contracts & train-smoke checks
+        run: |
+          uv run python -m vitalsense.data.audit
+          uv run python -m pricemind.data.download --mode synthetic
+          uv run python -m vitalsense.models.train_deep --output-dir /tmp/vs_smoke
+          uv run python -m pricemind.models.train_baselines --output-dir /tmp/pm_smoke
+
+  docker-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Docker Compose manifest
+        run: docker compose -f infra/docker-compose.yml config -q
+
+      - name: Build API Docker image
+        run: docker build -f infra/docker/Dockerfile.api -t internships-ml-api:${{ github.sha }} .
+
+      - name: Trivy container vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: internships-ml-api:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Trivy secret & misconfiguration scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret,misconfig
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build & typecheck Next.js web dashboard
+        working-directory: apps/web
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+
+      - name: Build & test offline mobile PWA
+        working-directory: apps/mobile-pwa
+        run: |
+          npm install --no-audit --no-fund
+          npm test

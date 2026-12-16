@@ -1,0 +1,131 @@
+[project]
+name = "internships-projects-monorepo"
+version = "0.1.0"
+description = "Production-grade ML platform monorepo: VitalSense (Healthcare AI) & PriceMind (RL Dynamic Pricing)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-cov>=5.0.0",
+  "ruff>=0.8.0",
+  "black>=24.10.0",
+  "mypy>=1.13.0",
+  "pre-commit>=4.0.0",
+  "pandas-stubs>=2.2.0",
+  "types-PyYAML>=6.0.12",
+  "dvc>=3.55.0,<4.0.0",
+  "locust>=2.31.0,<3.0.0",
+]
+
+[tool.uv.workspace]
+members = [
+  "platform-core",
+  "products/vitalsense",
+  "products/pricemind",
+  "bridge/lab-demand-pricing",
+]
+
+[tool.uv.sources]
+platform-core = { workspace = true }
+vitalsense = { workspace = true }
+pricemind = { workspace = true }
+lab-demand-pricing = { workspace = true }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["legacy", "notebooks", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**/*.py" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["platform_core", "vitalsense", "pricemind", "lab_demand_pricing"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+extend-exclude = "legacy|notebooks|\\.venv"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+mypy_path = [
+  "platform-core/src",
+  "products/vitalsense/src",
+  "products/pricemind/src",
+  "bridge/lab-demand-pricing/src",
+]
+exclude = ["legacy", "notebooks", ".venv"]
+
+[[tool.mypy.overrides]]
+module = [
+  "pandera.*",
+  "duckdb.*",
+  "feast.*",
+  "hydra.*",
+  "mlflow.*",
+  "omegaconf.*",
+  "joblib.*",
+  "sklearn.*",
+  "xgboost.*",
+  "lightgbm.*",
+  "catboost.*",
+  "shap.*",
+  "captum.*",
+  "lime.*",
+  "dice_ml.*",
+  "stable_baselines3.*",
+  "scipy.*",
+  "flwr.*",
+  "opacus.*",
+  "fairlearn.*",
+  "evidently.*",
+  "onnx.*",
+  "onnxruntime.*",
+  "opentelemetry.*",
+  "prometheus_client.*",
+  "locust.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = [
+  "platform-core/tests",
+  "products/vitalsense/tests",
+  "products/pricemind/tests",
+  "bridge/lab-demand-pricing/tests",
+]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = [
+  "platform_core",
+  "vitalsense",
+  "pricemind",
+  "lab_demand_pricing",
+]
+omit = ["**/tests/**"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

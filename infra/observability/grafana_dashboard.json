@@ -1,0 +1,42 @@
+{
+  "title": "Internships ML Platform - VitalSense & PriceMind Observability",
+  "uid": "mlplatform-phase11",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Model Degraded Status (1 = Banner Active)",
+      "type": "stat",
+      "targets": [{ "expr": "mlplatform_model_degraded_status", "legendFormat": "{{model_name}}" }]
+    },
+    {
+      "id": 2,
+      "title": "Feature Drift Share (Evidently)",
+      "type": "gauge",
+      "targets": [{ "expr": "mlplatform_model_drift_share", "legendFormat": "{{model_name}}" }]
+    },
+    {
+      "id": 3,
+      "title": "API p95 Latency (s) vs 80ms Budget",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(mlplatform_http_request_duration_seconds_bucket[5m])) by (le, path))",
+          "legendFormat": "{{path}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "HTTP Requests Rate by Status",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(mlplatform_http_requests_total[1m])) by (status)",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    }
+  ]
+}

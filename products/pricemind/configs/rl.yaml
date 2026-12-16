@@ -1,0 +1,8 @@
+experiment_name: pricemind_phase7_rl
+run_name: bandits_rl_offline_ope
+seed: 42
+mode: smoke
+sb3_timesteps: 800
+offline_epochs: 50
+n_offline_episodes: 8
+episode_days: 45

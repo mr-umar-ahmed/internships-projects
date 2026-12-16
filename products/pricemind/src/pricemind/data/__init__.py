@@ -1,0 +1,1 @@
+"""PriceMind data package."""
