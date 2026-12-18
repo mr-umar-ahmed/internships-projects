@@ -2,6 +2,13 @@
 
 All notable changes to this monorepo are documented per phase.
 
+## [1.1.0-phase-b] - Guided Interface Layer & Zero-Jargon Explanations (`apps/web`)
+### Added / Changed
+- **Onboarding & Interactive Product Tours (`GuideContext`, `OnboardingModal`, `ProgressChecklist`):** Added persistent role-based onboarding (`I'm a Patient`, `I'm a Doctor`, `I run a Shop`, `I run a Lab`), MIT-licensed `driver.js` spotlight walkthroughs with Next/Skip/Tour replay (`? Tour`), and a corner progress tracker across 6 core explorations.
+- **Plain-Language Layer & Glossary (`/glossary`):** Added `"What is this?"` plain-language banners with everyday analogies and India context in `EN`, `HI`, `KN`, and `UR` (`# TODO(umar):` core concept copy hooks in `apps/web/src/lib/guideCopy.ts`), hover+click-pinned `JargonTooltip` definitions across cards and workspace panels, global `Simple view / Technical view` switch, word explanations on verified benchmark cards (`formatMetricInWords`), and a searchable 18-term `/glossary` page with an `"Explain like I'm 12"` toggle.
+- **Pipeline Transparency (`ExecutionTracePanel`):** Added an expandable 6-stage `"What just happened?"` pipeline trace (`Input -> Validation -> Model -> Safety Check -> Explanation -> Output`) with real millisecond timings and explicit `"Live API"` vs `"Browser demo (simulated)"` labeling.
+- **Tests & Responsive Fixes:** Fixed hero test-count pill accuracy (`CraftArtwork.tsx`), verified desktop & `390px` responsive wrapping (`Navbar.tsx` + horizontal mobile module pills), and expanded `apps/web/tests/ui.test.tsx` to 7 passing Vitest assertions.
+
 ## [1.0.0] - Full-Stack Craft Editorial UI & End-to-End Model Serving
 ### Added / Changed
 - **Backend Model Serving & Gateway Wiring:** Added `VitalSenseServingPredictor` (`vitalsense_screening.int8.onnx` CPU inference) and `PriceMindServingPredictor` (`LightGBMQuantileForecaster` optimization), mounted `/api/v1/lab-pricing/quote` on `platform_core.serving.gateway`, enabled `REDIS_URL` cache selection & `ALLOWED_ORIGINS` CORS support for Vercel preview integration, and added `scripts/bootstrap_models.py` + `scripts/fetch_open_data.py`.

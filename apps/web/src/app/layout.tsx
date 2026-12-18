@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { GuideProviders } from "@/components/GuideProviders";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -27,7 +28,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-white font-sans text-[#111315]">{children}</body>
+      <body className="min-h-screen bg-white font-sans text-[#111315]">
+        <GuideProviders>{children}</GuideProviders>
+      </body>
     </html>
   );
 }

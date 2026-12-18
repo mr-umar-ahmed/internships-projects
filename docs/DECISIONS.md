@@ -338,3 +338,13 @@ Plain-language explanations of every major engineering decision so you can defen
   2. Auto-render `README.md` tables directly from `scripts/reproduce_results.py` (`make benchmarks`), provide a `< 10` minute `make demo` command (`scripts/run_demo.py`), and keep FastAPI/ML/DB local while optionally previewing only `apps/web` via `apps/web/vercel.json`.
 - **Choice:** Option 2 — script-generated README tables + local `make demo` + optional static/Next.js Vercel UI preview.
 - **Why:** Guarantees zero fabricated numbers in `README.md`, zero cloud spend, and frictionless recruiter onboarding.
+
+---
+
+## ADR-040: Guided Zero-Jargon Layer, Driver.js Role Tours & Simple/Technical View Toggle
+- **Problem:** Non-technical clinicians, patients, and MSME shopkeepers see technical terms (`conformal deferral`, `SHAP`, `ECE`, `MRP`, `OPE`, `epsilon`) with no onboarding context, plain analogies, or transparency into how an inference output was reached.
+- **Options:**
+  1. Keep only static docs and require users to read the GitHub README before testing the UI.
+  2. Add a shared zero-cost React `GuideContext` wrapping `/` + `/workspace` + `/glossary` with role-based onboarding cards, MIT-licensed `driver.js` spotlight tours, hover/click `JargonTooltip` definitions with "Explain like I'm 12", multilingual `EN/HI/KN/UR` guide banners, a `Simple view / Technical view` switch, and an expandable `"What just happened?"` 6-step execution trace panel.
+- **Choice:** Option 2 — built-in guided explanation layer (`apps/web/src/components/guide/` + `/glossary`).
+- **Why:** Runs zero-cost inside Vercel static/Next.js with no third-party analytics or paid SaaS, preserves exact repo benchmark provenance (`formatMetricInWords`), separates hover from click pinning so desktop and touch tooltips both work reliably, and labels offline browser fallbacks explicitly as `"Browser demo (simulated)"` vs `"Live API"`.

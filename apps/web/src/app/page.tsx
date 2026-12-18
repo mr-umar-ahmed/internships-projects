@@ -19,6 +19,10 @@ import {
 
 import { SkyCollageHero } from "@/components/CraftArtwork";
 import { FloatingCraftNav } from "@/components/Navbar";
+import { useGuide } from "@/components/guide/GuideContext";
+import { WhatIsThisBanner } from "@/components/guide/WhatIsThisBanner";
+import { JargonTooltip } from "@/components/guide/JargonTooltip";
+import { formatMetricInWords } from "@/lib/guideCopy";
 
 interface ModelShowcaseCard {
   id: string;
@@ -78,13 +82,42 @@ const MODEL_CARDS: ModelShowcaseCard[] = [
   },
 ];
 
+const MODEL_PLAIN_MEANING: Record<string, { verdict: string; termId: string }> = {
+  "pima-xgb": {
+    verdict: `${formatMetricInWords("auroc", 0.8192)}. ${formatMetricInWords("ece", 0.0446)}.`,
+    termId: "auroc",
+  },
+  "fl-dp": {
+    verdict: `${formatMetricInWords("auroc", 0.8622)}. ${formatMetricInWords("epsilon", 8.303)}.`,
+    termId: "epsilon",
+  },
+  "sac-rl": {
+    verdict: `Simulated ₹298,284 revenue balance over 30 days. ${formatMetricInWords("viol", 0)}.`,
+    termId: "rl_cql",
+  },
+  "onnx-cpu": {
+    verdict: formatMetricInWords("p95", 0.085),
+    termId: "onnx",
+  },
+  "lab-bridge": {
+    verdict: `${formatMetricInWords("var_drop", 52.8)} without ever reading diagnosis history.`,
+    termId: "reagent_expiry",
+  },
+};
+
 export default function CraftEditorialHomePage() {
+  const { viewMode } = useGuide();
   const [selectedCard, setSelectedCard] = useState<ModelShowcaseCard>(MODEL_CARDS[0]);
+  const selectedPlain = MODEL_PLAIN_MEANING[selectedCard.id] ?? MODEL_PLAIN_MEANING["pima-xgb"];
 
   return (
     <div className="min-h-screen bg-white text-[#111315]">
       <FloatingCraftNav activeRoute="home" />
       <SkyCollageHero />
+
+      <div className="mx-auto max-w-5xl px-4 pt-8">
+        <WhatIsThisBanner tab="home" />
+      </div>
 
       {/* Section 2: Clean Category Strip & Colorful Persona Tiles */}
       <section className="mx-auto max-w-5xl px-4 py-16 text-center">
@@ -113,7 +146,7 @@ export default function CraftEditorialHomePage() {
         <h3 className="mt-16 text-xl font-bold tracking-tight sm:text-2xl">
           Built around real user roles
         </h3>
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div data-tour="tour-personas" className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
           {[
             {
               role: "Patient",
@@ -366,7 +399,7 @@ export default function CraftEditorialHomePage() {
       </section>
 
       {/* Section 6: Colorful Model Card / Benchmark Gallery Strip */}
-      <section id="models" className="mx-auto max-w-5xl px-4 py-12">
+      <section id="models" data-tour="tour-models-section" className="mx-auto max-w-5xl px-4 py-12">
         <div className="text-center">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Verified benchmarks, zero fabricated claims
@@ -421,6 +454,20 @@ export default function CraftEditorialHomePage() {
             </span>
           </div>
           <p className="mt-2 text-xs text-[#5C626E]">{selectedCard.detail}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3 text-xs">
+            <p className="text-[#111315]">
+              <strong className="font-semibold">In plain English: </strong>
+              {selectedPlain.verdict}
+            </p>
+            <div className="flex items-center gap-2">
+              <JargonTooltip termId={selectedPlain.termId} />
+              {viewMode === "technical" && (
+                <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[10px] text-[#5C626E] ring-1 ring-black/10">
+                  Raw: {selectedCard.metric}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 

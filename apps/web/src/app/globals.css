@@ -34,3 +34,47 @@ body {
 input[type="range"] {
   accent-color: #111315;
 }
+
+.driver-popover {
+  border-radius: 20px !important;
+  border: 1px solid rgba(17, 19, 21, 0.12) !important;
+  background-color: #ffffff !important;
+  color: #111315 !important;
+  padding: 18px !important;
+  box-shadow: 0 18px 44px rgba(17, 19, 21, 0.18) !important;
+  font-family: var(--font-sans), sans-serif !important;
+}
+
+.driver-popover-title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #111315 !important;
+}
+
+.driver-popover-description {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: #3a3f47 !important;
+}
+
+.driver-popover-next-btn {
+  background-color: #111315 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 9999px !important;
+  padding: 6px 14px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}
+
+.driver-popover-prev-btn {
+  background-color: #f7f8fa !important;
+  color: #111315 !important;
+  border: 1px solid rgba(17, 19, 21, 0.12) !important;
+  border-radius: 9999px !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}

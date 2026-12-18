@@ -2,11 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
-import { Activity, AlertTriangle, FlaskConical, TrendingUp } from "lucide-react";
+import { Activity, AlertTriangle, Compass, FlaskConical, TrendingUp } from "lucide-react";
+import { useGuide } from "@/components/guide/GuideContext";
 
 export function SkyCollageHero() {
+  const { setShowOnboarding } = useGuide();
+
   return (
-    <section className="craft-hero-sky relative overflow-hidden pt-5">
+    <section
+      data-tour="tour-hero"
+      className="craft-hero-sky relative overflow-hidden pt-5"
+    >
       {/* Decorative soft paper clouds & sunlit hillside SVG collage matching Craft hero */}
       <svg
         aria-hidden="true"
@@ -65,6 +71,14 @@ export function SkyCollageHero() {
           >
             Launch Interactive Workspace
           </Link>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/95 px-5 py-3 text-sm font-semibold text-[#111315] backdrop-blur transition hover:bg-white"
+          >
+            <Compass className="h-4 w-4 text-[#2756D9]" aria-hidden="true" />
+            <span>Start Guided Tour</span>
+          </button>
           <a
             href="#architecture"
             className="rounded-full border border-black/10 bg-white/85 px-5 py-3 text-sm font-semibold text-[#111315] backdrop-blur transition hover:bg-white"
@@ -88,7 +102,7 @@ export function SkyCollageHero() {
               </span>
             </div>
             <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2756D9]">
-              81/81 tests · 93.4% cov
+              82 Python + 9 JS tests passing
             </span>
           </div>
 
